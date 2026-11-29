@@ -110,11 +110,9 @@ Because AdMob uses the advertising ID:
 
 ## 10. Release
 - [x] Release flags already set: `USE_TEST_ADS = false`, `UNLOCK_ALL = false`.
-- [ ] **Paste the four Android values** — until then `native.js` switches ads and purchases **off** on Android (hint/unlock videos say "No video available", Pro can't be bought, no interstitials):
-  1. `ANDROID_REWARDED_ID` in `native.js` (AdMob → Android app → Rewarded unit, has a `/`)
-  2. `ANDROID_INTERSTITIAL_ID` in `native.js` (AdMob → Android app → Interstitial unit, has a `/`)
-  3. `RC_ANDROID_API_KEY` in `native.js` (RevenueCat → Android app → public `goog_…` key)
-  4. the real AdMob **App ID** (has a `~`) in `android/app/src/main/AndroidManifest.xml`, replacing Google's sample ID
+- [x] **The four Android values are in** (AdMob app `…~2967844921`, rewarded `…/5775464952`, interstitial `…/1217272840`, RevenueCat `goog_…`) — `native.js` + `AndroidManifest.xml`. (If one is ever reset to a placeholder, `native.js` switches that piece off instead of sending broken requests.)
+- [ ] RevenueCat shows **"package name not found"** until the first `.aab` is uploaded to a Play track — upload to Internal testing, then **retry validation**. New service accounts can take up to 36 h to be recognised.
+- [ ] Optional: **Real-time developer notifications** (RevenueCat → Google Play app). Enable the **Cloud Pub/Sub API** in the Google Cloud project, let RevenueCat create the topic, paste it in Play Console → Monetize → Monetization setup. Not required for a one-time purchase — refunds are just picked up a little later without it.
 - [ ] Re-run `npm run android`, rebuild the `.aab`, bump versionCode.
 - [ ] Upload to the **Production** track, roll out. First reviews are usually hours–days.
 

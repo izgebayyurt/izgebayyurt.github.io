@@ -10,10 +10,10 @@
 var RC_IOS_API_KEY = "appl_EORtDZXyCAbQuULpxKCowUMwcGG";       // RevenueCat public Apple API key (production)
 var IOS_INTERSTITIAL_ID = "ca-app-pub-1320023287922220/7689139513"; // AdMob → iOS interstitial ad unit
 var IOS_REWARDED_ID = "ca-app-pub-1320023287922220/1175702057";    // AdMob → iOS rewarded ad unit (hint videos)
-// ---- Android (fill these in before the Play Store release — see PLAYSTORE.md) ----
-var RC_ANDROID_API_KEY = "goog_XXXXXXXXXXXXXXXXXXXXXXXXXX";     // RevenueCat public Google API key
-var ANDROID_INTERSTITIAL_ID = "ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN"; // AdMob → Android interstitial ad unit
-var ANDROID_REWARDED_ID = "ca-app-pub-XXXXXXXXXXXXXXXX/NNNNNNNNNN";     // AdMob → Android rewarded ad unit
+// ---- Android ----
+var RC_ANDROID_API_KEY = "goog_iohbHMsmLaFPZBAWgdDmJDbkOxe";      // RevenueCat public Google API key (production)
+var ANDROID_INTERSTITIAL_ID = "ca-app-pub-1320023287922220/1217272840"; // AdMob → Android interstitial ad unit (between levels)
+var ANDROID_REWARDED_ID = "ca-app-pub-1320023287922220/5775464952";     // AdMob → Android rewarded ad unit (hints + pack unlocks)
 // ---- Google's official test ad units (per platform) ----
 var IOS_TEST_INTERSTITIAL = "ca-app-pub-3940256099942544/4411468910",  IOS_TEST_REWARDED = "ca-app-pub-3940256099942544/1712485313";
 var AND_TEST_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712",  AND_TEST_REWARDED = "ca-app-pub-3940256099942544/5224354917";
