@@ -1,6 +1,5 @@
 /* Huemeld native bootstrap — injected before the game script by sync.mjs.
    Provides window.HuemeldNative = { rewarded, buyFull, restore, privacyChoices, haptic }
-   (rewarded videos are the only ad format; interstitials were retired)
    (+ the retired interstitial / buyRemoveAds, kept so old call sites stay harmless)
    on top of @capacitor-community/admob and @revenuecat/purchases-capacitor.
 
@@ -13,7 +12,7 @@ var IOS_INTERSTITIAL_ID = "ca-app-pub-1320023287922220/7689139513"; // AdMob →
 var IOS_REWARDED_ID = "ca-app-pub-1320023287922220/1175702057";    // AdMob → iOS rewarded ad unit (hint videos)
 // ---- Android ----
 var RC_ANDROID_API_KEY = "goog_iohbHMsmLaFPZBAWgdDmJDbkOxe";      // RevenueCat public Google API key (production)
-var ANDROID_INTERSTITIAL_ID = "ca-app-pub-1320023287922220/1217272840"; // AdMob → Android interstitial unit (UNUSED: interstitials retired)
+var ANDROID_INTERSTITIAL_ID = "ca-app-pub-1320023287922220/1217272840"; // AdMob → Android interstitial ad unit (between levels)
 var ANDROID_REWARDED_ID = "ca-app-pub-1320023287922220/5775464952";     // AdMob → Android rewarded ad unit (hints + pack unlocks)
 // ---- Google's official test ad units (per platform) ----
 var IOS_TEST_INTERSTITIAL = "ca-app-pub-3940256099942544/4411468910",  IOS_TEST_REWARDED = "ca-app-pub-3940256099942544/1712485313";
@@ -32,19 +31,42 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
   var RC_API_KEY = isAndroid ? RC_ANDROID_API_KEY : RC_IOS_API_KEY;
   var P = cap.Plugins || {};
   var AdMob = P.AdMob, Purchases = P.Purchases, Haptics = P.Haptics;
+  var adUnit = USE_TEST_ADS ? (isAndroid ? AND_TEST_INTERSTITIAL : IOS_TEST_INTERSTITIAL) : (isAndroid ? ANDROID_INTERSTITIAL_ID : IOS_INTERSTITIAL_ID);
   var rewardUnit = USE_TEST_ADS ? (isAndroid ? AND_TEST_REWARDED : IOS_TEST_REWARDED) : (isAndroid ? ANDROID_REWARDED_ID : IOS_REWARDED_ID);
   // Android IDs still placeholders? Then keep ads + purchases OFF on that platform
   // (fail cleanly as "unavailable") instead of firing broken requests at AdMob/RevenueCat.
   var PLACEHOLDER = /X{6}|N{6}/;
   if (PLACEHOLDER.test(rewardUnit)) AdMob = null;   // no ads at all until the rewarded unit is real
   if (PLACEHOLDER.test(RC_API_KEY)) Purchases = null;
-  // No interstitials anywhere: Huemeld only shows rewarded videos the player chooses to watch.
-  var attAsked = false, attInFlight = false;
+  // Interstitials are ANDROID ONLY (iOS stays opt-in-videos-only), and need their own real unit:
+  // a missing interstitial ID switches off just interstitials, rewarded videos keep working.
+  var useInterstitials = isAndroid && !!AdMob && !PLACEHOLDER.test(adUnit);
+  var adReady = false, adLoading = false, adCb = null, adWired = false, attAsked = false, attInFlight = false;
   var rewardReady = false, rewardGot = false, rewardCb = null, rewardWired = false;
   var rewardLoading = null, rewardShowing = false;
   // hold the game's audio while a full-screen ad plays (focus/pageshow can't restart it)
   function audioOff() { if (window.__audioHold) window.__audioHold("ad", true); else if (window.__suspendAudio) window.__suspendAudio(); }
   function audioOn() { if (window.__audioHold) window.__audioHold("ad", false); else if (window.__resumeAudio) window.__resumeAudio(); }
+
+  function prepareAd() {
+    if (!useInterstitials || adReady || adLoading) return;
+    adLoading = true;
+    AdMob.prepareInterstitial({ adId: adUnit })
+      .then(function () { adReady = true; }, function () { adReady = false; })
+      .then(function () { adLoading = false; });
+  }
+  // the interstitial is over (closed, or it couldn't show): hand control back to the game once
+  function adDone() {
+    var cb = adCb; adCb = null; audioOn(); prepareAd();
+    if (cb) cb();
+  }
+  function wireAd() {
+    if (adWired || !useInterstitials) return;
+    adWired = true;
+    AdMob.addListener("interstitialAdShowed", function () { if (window.__adShown) window.__adShown(); });
+    AdMob.addListener("interstitialAdDismissed", adDone);
+    AdMob.addListener("interstitialAdFailedToShow", adDone);
+  }
 
   /* ---- rewarded video: the player watches one to reveal a hint pipe ----
      Reward is confirmed by the onRewardedVideoAdReward event (fired only if the
@@ -139,7 +161,18 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
   }
 
   window.HuemeldNative = {
-    interstitial: function (cb) { if (cb) cb(); },   // retired: no interstitials (kept as a no-op)
+    /* Android-only between-levels ad. cb() runs once the ad is closed - or right away when
+       there's nothing to show (not loaded yet, iOS, placeholder IDs), so the game never waits.
+       The game's scheduler decides WHEN; this only shows one if it's ready. */
+    interstitialReady: function () { return useInterstitials && adReady; },
+    interstitial: function (cb) {
+      cb = cb || function () {};
+      if (!useInterstitials || adCb) { cb(); return; }
+      if (!adReady) { prepareAd(); cb(); return; }   // not loaded: skip now, the next break shows it
+      adReady = false; adCb = cb;
+      audioOff();   // a full-screen ad doesn't hide the webview: silence the game music
+      AdMob.showInterstitial().catch(adDone);
+    },
     /* cb(got, reason): got=true only when the video played to the end.
        reason: "unavailable" (no video could load in time / failed to show),
                "closed" (closed early), "busy" (one is already playing). */
@@ -276,7 +309,7 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
     // ads engine + rewarded video; by the time the first ad is due (post-honeymoon)
     // the tracking decision has long since resolved.
     if (AdMob) gatherConsent().then(function () { return AdMob.initialize({}); }).then(function () {
-      wireReward(); prepareReward();
+      wireReward(); prepareReward(); wireAd(); prepareAd();
     }).catch(function () {});
     if (Purchases) {
       // any entitlement change (purchase, restore, renewal, cross-device sync) pushes
