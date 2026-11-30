@@ -26,7 +26,7 @@ Work top to bottom; each step tells you exactly what to paste where.
 
 Huemeld shows **NO forced ads.** There are no interstitials. Ads are **opt-in only**:
 1. **Rewarded hint** — watch a video → reveal one ghost pipe.
-2. **Rewarded unlock** — past the 5-level free teaser, a free player can watch a video to unlock the next **8 levels** of a pack (`UNLOCK_BATCH` in `flow2.html`). **Huemeld Pro** ($2.99) unlocks everything with no videos.
+2. **Rewarded keys** — a free player can watch a video for **8 keys** (`UNLOCK_BATCH` in `flow2.html`). A key opens any one locked puzzle — a pack level past the 5-level teaser, or a past day of the **daily calendar** — in any order. **Huemeld Pro** ($2.99) unlocks everything with no videos.
 
 Consequences for store setup:
 - The AdMob **Interstitial** unit is no longer used — you can skip creating it (the Rewarded unit is the only one that matters).
@@ -77,7 +77,7 @@ Monetization → In-App Purchases → **+** → **Non-Consumable**:
 | Product ID | `huemeld_pro` |
 | Price | $2.99 |
 | Display name | Huemeld Pro |
-| Description | All 7 packs, the 250-level Medley, the daily archive and every chapter unlocked. Free hints, no videos. |
+| Description | All 7 packs, the 250-level Medley, every past daily and every chapter unlocked. Free hints, no videos. |
 
 (Don't create `huemeld_no_ads` — Remove Ads is retired.)
 
@@ -147,8 +147,8 @@ Notes:
   - [ ] **Haptics**: a light tick as you draw across cells, a firmer thump when two colours mix, a success buzz on win. (Wired via `@capacitor/haptics`; `npm install` + `npx cap sync ios` pulls the pod.)
   - [ ] **Colour discovery**: the FIRST time you ever mix each secondary/brown, the colour names itself with a pop ("Purple!" / "Mor!") and a bright chime. Only once per colour (persisted).
   - [ ] Settings shows **✦ Huemeld Pro · $2.99** (the store's localized price), **Restore Purchases** and **Privacy choices** (no "Remove Ads" — it's retired; all hidden on web, bridge-gated).
-  - [ ] Past the 5-level teaser in a pack, tapping a locked level → **"Watch to unlock 8 levels"** (rewarded test video) → the batch unlocks and the level opens. **Huemeld Pro** unlocks everything with no video.
-  - [ ] Sandbox-buy Huemeld Pro (ASC → Users & Access → Sandbox Testers for a test Apple ID) → all packs, Medley, daily archive and locked chapters open instantly; the menu's **Go Pro** button disappears.
+  - [ ] Past the 5-level teaser in a pack (or on a past day in **Daily Calendar**), tapping a locked puzzle → **"Watch for 8 keys"** (rewarded test video) → that puzzle opens and 7 keys are left; the next locked puzzle you tap opens for a key straight away. **Huemeld Pro** unlocks everything with no video.
+  - [ ] Sandbox-buy Huemeld Pro (ASC → Users & Access → Sandbox Testers for a test Apple ID) → all packs, Medley, every past daily and locked chapters open instantly; the menu's **Go Pro** button disappears.
   - [ ] Delete app, reinstall → progress is back (iCloud), but Pro is **not** (purchases don't ride along in the iCloud save) → Settings → **Restore Purchases** → "Purchases restored!" and Pro comes back.
   - [ ] Open a pack for the first time → the "New mechanic" card pops once; **Watch how it works** runs the ghost demo and returns; the card never re-appears; the pack's picker page has "How it works" to rewatch.
   - [ ] Play a few levels, background the app (saves push to iCloud), delete it, reinstall from TestFlight → progress is back after first launch (same iCloud account).
@@ -200,10 +200,10 @@ portals with brown chains, prisms over bridges, and worse.
 
 FAIR PRICING
 The 250-level campaign and the daily puzzle are free — no forced ads,
-ever. Watch a short video only if you want to: for a hint, or to open
-more pack levels. One purchase, Huemeld Pro, unlocks everything — every
-pack, the Medley, the daily archive, instant chapter unlocks and free
-hints. No subscriptions, no energy, no coins.
+ever. Watch a short video only if you want to: for a hint, or for
+keys that open pack levels and past daily puzzles. One purchase, Huemeld
+Pro, unlocks everything — every pack, the Medley, every daily puzzle since
+launch, instant chapter unlocks and free hints. No subscriptions, no energy, no coins.
 
 Every one of the 850 levels is verified solvable. Usually in
 more ways than one — but never as many as you'd hope.
@@ -260,7 +260,7 @@ Because AdMob serves ads (and may use the IDFA when the user allows tracking):
 - [ ] Version page → attach the release build from step 7's second upload.
 - [ ] Attach the Huemeld Pro IAP to the version.
 - [ ] **App Review notes**, paste:
-  > Free puzzle game with one in-app purchase (Huemeld Pro). No forced ads — ads are opt-in only: an optional "watch a video" to reveal a hint, or to unlock the next batch of pack levels. The App Tracking Transparency prompt appears at launch. Purchase & restore: Settings (gear icon) → "Huemeld Pro" / "Restore Purchases". No account or login required.
+  > Free puzzle game with one in-app purchase (Huemeld Pro). No forced ads — ads are opt-in only: an optional "watch a video" to reveal a hint, or to earn keys that unlock pack levels and past daily puzzles. The App Tracking Transparency prompt appears at launch. Purchase & restore: Settings (gear icon) → "Huemeld Pro" / "Restore Purchases". No account or login required.
 - [ ] Release option: "Automatically release after approval" (or manual if you want to coordinate).
 - [ ] Submit for review. First reviews typically take 1–3 days.
 
