@@ -87,8 +87,7 @@ The privacy policy Apple requires is live at `huemeld/privacy.html`.
   open the next), today's daily, and the first 5 levels of every pack. **No forced
   ads.** Optional rewarded videos: one reveals a hint pipe; one earns **8 keys** - a
   key opens any one locked puzzle (a pack level or a past day of the daily calendar),
-  in any order. Android free players also get gentle between-levels interstitials and
-  can swap a due one for a rewarded video -> 30 min ad-free (see `interstitialDue()`).
+  in any order. No interstitials on any platform.
 - **$2.99 — Huemeld Pro** → flips `hm_flow2_ent_full` (bridge: `buyFull(cb)`):
   all 7 packs + the 250-level Medley (600 levels) + the whole daily calendar (every
   day since launch, 2026-11-01) + instant chapter unlock + free hints.
