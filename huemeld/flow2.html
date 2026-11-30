@@ -128,7 +128,30 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 }
 .pkbtn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--shadow); }
 .pkbtn .pkd{ font-size:10px; color:#2f7d3a; font-weight:800; height:11px; }
-.pkbtn.cur{ background:#ffd15c; color:#2c2733; }
+/* daily calendar: a Monday-first month grid */
+.calnav{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px auto 2px; max-width:300px; }
+.calnav .calm{ font-family:var(--font-d); font-weight:700; font-size:17px; color:var(--ink); }
+.calnav .calarr{ width:40px; height:36px; border:2.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
+  box-shadow:0 2px 0 var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
+.calnav .calarr:disabled{ opacity:.3; cursor:default; }
+.calgrid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; max-width:300px; margin:8px auto 0; padding:4px 3px; }
+.calwd{ font-family:var(--font-d); font-weight:700; font-size:11px; color:var(--ink-soft); padding-bottom:2px; }
+.cday{ aspect-ratio:1; min-width:0; border:2.5px solid var(--line); border-radius:11px; background:var(--card); color:var(--ink);
+  box-shadow:0 2px 0 var(--shadow); cursor:pointer; font-family:var(--font-d); font-weight:700; font-size:14px; padding:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; touch-action:manipulation; }
+.cday:active{ transform:translateY(2px); box-shadow:0 0 0 var(--shadow); }
+.cday .pkd{ font-size:9px; color:#2f7d3a; font-weight:800; height:10px; }
+.cday.lk{ opacity:.62; } .cday.lk .pkd{ color:var(--ink-soft); }
+.cday.today{ background:#c9f0c0; color:#2c2733; }
+.cday.dn{ border-color:#2f7d3a; }
+.cday.na{ visibility:hidden; pointer-events:none; }
+.cday.fut{ opacity:.25; box-shadow:none; cursor:default; pointer-events:none; }
+.calsum{ font-family:var(--font-d); font-size:12px; font-weight:600; color:var(--ink-soft); margin-top:8px; }
+.keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
+.keyline b{ color:var(--ink); }
+#btnWinAdFree{ display:block; margin:12px auto 0; height:auto; min-height:46px; padding:6px 22px; font-size:15px; line-height:1.2; }
+#btnWinAdFree small{ display:block; font-size:11.5px; font-weight:600; opacity:.72; }
+.pkbtn.cur, .cday.cur{ background:#ffd15c; color:#2c2733; }
 .pkbtn.lk{ opacity:.32; pointer-events:none; }
 /* hub cards: one button per chapter / pack, drilling into its level grid */
 .pickcard{ display:flex; align-items:center; gap:10px; width:100%; max-width:280px; margin:8px auto 0; padding:9px 12px;
@@ -279,6 +302,7 @@ body.menuopen .helpfab{ display:none; }
         <h2>Solved!</h2>
         <p id="winMsg">Every cell painted.</p>
         <button class="mk" id="btnWinNext">Next →</button>
+        <button class="mk" id="btnWinAdFree" style="background:#bfe3ff;display:none">Watch a video instead</button>
       </div>
     </div>
     <div class="ov" id="ovPick">
@@ -286,7 +310,7 @@ body.menuopen .helpfab{ display:none; }
         <h2 id="pickTitle">Levels</h2>
         <button class="mk" id="btnContinue" style="background:#ffd15c">▶ Continue</button>
         <button class="mk" id="btnDaily" style="background:#c9f0c0">★ Daily Puzzle</button>
-        <button class="mk" id="btnArch" style="background:#e8d5ff" data-t="Daily Archive">Daily Archive</button>
+        <button class="mk" id="btnArch" style="background:#e8d5ff" data-t="Daily Calendar">Daily Calendar</button>
         <div id="archArea"></div>
         <button class="mk" id="btnHow" style="background:#bfe3ff" data-t="How to play">How to play</button>
         <div class="pkgrid" id="pkgrid"></div>
@@ -302,7 +326,7 @@ body.menuopen .helpfab{ display:none; }
           <li><span class="upic"></span><span data-t="No ads, ever">No ads, ever</span></li>
           <li><span class="upic"></span><span data-t="All 7 puzzle packs · 350 levels">All 7 puzzle packs · 350 levels</span></li>
           <li><span class="upic"></span><span data-t="Plus the 250 level medley for extra challenges!">Plus the 250 level medley for extra challenges!</span></li>
-          <li><span class="upic"></span><span data-t="Daily archive - replay the last 3 weeks">Daily archive - replay the last 3 weeks</span></li>
+          <li><span class="upic"></span><span data-t="Every past daily puzzle - the whole calendar">Every past daily puzzle - the whole calendar</span></li>
           <li><span class="upic"></span><span data-t="Every chapter unlocked instantly">Every chapter unlocked instantly</span></li>
         </ul>
         <button class="mk" id="btnUpBuy">✦ Huemeld Pro · $2.99</button>
@@ -445,6 +469,7 @@ var TR = {
   "All 7 puzzle packs · 350 levels":"7 bulmaca paketi · 350 bölüm", /* 39 */
   "Plus the 250 level medley for extra challenges!":"Ekstra zorluk için 250 karma mekanikli bölüm!", /* 40 */
   "Daily archive - replay the last 3 weeks":"Günlük arşiv - son 3 haftayı tekrar oyna", /* 41 */
+  "Every past daily puzzle - the whole calendar":"Geçmiş tüm günlük bulmacalar - bütün takvim",
   "Every chapter unlocked instantly":"Tüm bölümler anında açılır", /* 42 */
   "Not now":"Şimdi değil",                                          /* 45 */
   "Tired of ads?":"Reklamlardan bıktın mı?",                        /* 46 */
@@ -529,6 +554,23 @@ var TR = {
   "Continue · Level {0}":"Devam · Seviye {0}",                       /* 112 */
   "How {0} works":"{0} nasıl çalışır",                              /* 113 */
   "Unlock more levels":"Daha fazla bölüm aç",
+  "Daily Calendar":"Günlük Takvim",
+  "Previous month":"Önceki ay",
+  "Next month":"Sonraki ay",
+  "{0}/{1} solved this month":"Bu ay {0}/{1} çözüldü",
+  "Back to calendar":"Takvime dön",
+  "Unlock next level":"Sonraki bölümü aç",
+  "Unlock with keys":"Anahtarla aç",
+  "Watch for {0} keys":"{0} anahtar için izle",
+  "Watch a short video for {0} keys. Each key opens any locked puzzle - a pack level or a past daily - and this one opens right away. Or get the whole game with Pro.":"Kısa bir video izle, {0} anahtar kazan. Her anahtar kilitli bir bulmacayı açar - bir paket bölümünü ya da geçmiş bir günlüğü - bu bulmaca da hemen açılır. Ya da Pro ile tüm oyunu al.",
+  "{0} keys earned - 1 used here, {1} left":"{0} anahtar kazandın - 1 tanesi burada kullanıldı, {1} kaldı",
+  "Unlocked with a key · {0} left":"Anahtarla açıldı · {0} kaldı",
+  "Unlocked with your last key":"Son anahtarınla açıldı",
+  "<b>{0}</b> keys - a key opens any locked puzzle":"<b>{0}</b> anahtar - her anahtar kilitli bir bulmacayı açar",
+  "Watch a video for {0} keys - a key opens any locked puzzle":"Bir video izle, {0} anahtar kazan - her anahtar kilitli bir bulmacayı açar",
+  "Watch a video instead":"Yerine video izle",
+  "then no ads for {0} min":"sonra {0} dk reklam yok",
+  "No ads for {0} minutes - enjoy!":"{0} dakika reklam yok - keyfini çıkar!",
   "Watch a short video to unlock the next {0} levels of {1} - or get the whole game with Pro.":"{1} paketinin sonraki {0} bölümünü açmak için kısa bir video izle - ya da Pro ile tüm oyunu al.",
   "Watch to unlock {0} levels":"{0} bölüm açmak için izle",
   "Loading a video…":"Video yükleniyor…",
@@ -659,7 +701,38 @@ function grantAdUnlock(pid){ localStorage.setItem("hm_flow2_adunlock_"+pid, ""+(
 function packLevelUnlocked(k, pid){
   if(UNLOCK_ALL || entFull() || entNoAds()) return true;
   pid = pid || (PACKS[curPack] && PACKS[curPack].id);
-  return k < PACK_FREE + adUnlocked(pid);
+  return k < PACK_FREE + adUnlocked(pid) || !!keyUnlocks()["p:"+pid+":"+k];
+}
+/* KEYS: one rewarded video earns UNLOCK_BATCH keys; a key opens ANY one locked puzzle -
+   a pack level or a past day of the daily calendar, in any order. Today's daily is
+   always free; Pro (and legacy Remove-Ads) opens everything. Batches unlocked the old
+   way (hm_flow2_adunlock_<pack>) still count. */
+function keyCount(){ return Math.max(0, Math.floor(+(localStorage.getItem("hm_flow2_keys")||0)||0)); }
+function setKeys(n){ localStorage.setItem("hm_flow2_keys", ""+Math.max(0,n)); }
+function keyUnlocks(){ return lsJSON("hm_flow2_unlocks"); }
+function keysMatter(){ return !(UNLOCK_ALL || entFull() || entNoAds()); }
+function dayUnlocked(off){
+  if(off<=0 || !keysMatter()) return true;
+  var k=keyOf(dateAgo(off));
+  return !!lsJSON("hm_flow2_daily")[k] || !!keyUnlocks()["d:"+k];   // a day you solved stays replayable
+}
+function unlockId(u){ return u.off!=null ? "d:"+keyOf(dateAgo(u.off)) : "p:"+PACKS[u.pi].id+":"+u.k; }
+function spendKey(u){
+  var n=keyCount(); if(n<1) return false;
+  var m=keyUnlocks(); m[unlockId(u)]=1; localStorage.setItem("hm_flow2_unlocks", JSON.stringify(m));
+  setKeys(n-1); return true;
+}
+function openTarget(u){
+  hideMenu(); ovPick.classList.remove("show"); ovUp.classList.remove("show");
+  if(u.off!=null) loadDaily(u.off); else loadPackLevel(u.pi, u.k);
+}
+/* a locked puzzle was asked for: spend a key if there is one, else offer video / Pro */
+function openLocked(u){
+  if(spendKey(u)){
+    toast(keyCount() ? Tf("Unlocked with a key · {0} left", keyCount()) : T("Unlocked with your last key"));
+    openTarget(u); return;
+  }
+  showUpsell("pro", u);
 }
 function chapterOf(i){ var a=0; for(var c=0;c<CHAPTERS.length;c++){ a+=CHAPTERS[c].n; if(i<a) return c; } return CHAPTERS.length-1; }
 function chapterStart(c){ var a=0; for(var k=0;k<c;k++) a+=CHAPTERS[k].n; return a; }
@@ -738,6 +811,25 @@ function dailyStreak(){
   return n;
 }
 function dailyIndexFor(d){ if(!DAILY.length) return 0; var n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); return ((n%DAILY.length)+DAILY.length)%DAILY.length; }
+/* THE DAILY CALENDAR: one puzzle per date since launch day (2026-11-01), never repeating.
+   The first CAL.legacy (90) days keep the original rotation - every day already played
+   keeps its puzzle - and each later date has its own puzzle in CAL.more (3 years'
+   worth, generated ahead; it would only wrap after that). */
+var CAL = (FLOWDATA && FLOWDATA.calendar && FLOWDATA.calendar.more) ? FLOWDATA.calendar : null;
+var CAL_EPOCH = CAL ? CAL.epochDay : Math.floor(Date.UTC(2026,10,1)/86400000);
+function dayNum(d){ return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); }
+function dailyLevelFor(d){
+  if(!DAILY.length) return LEVELS[li];
+  var i=dayNum(d)-CAL_EPOCH;
+  if(CAL && CAL.more.length && i>=CAL.legacy) return CAL.more[(i-CAL.legacy)%CAL.more.length];
+  return DAILY[dailyIndexFor(d)];
+}
+function offOf(d){ return dayNum(new Date())-dayNum(d); }   // days ago
+function monthName(m, short){
+  var tr=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"],
+      en=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var n=(LANG==="tr"?tr:en)[m]; return short ? n.slice(0,3) : n;
+}
 
 /* ---------- audio: a warm, liquid palette (filtered sines, not thin beeps) ---------- */
 var actx=null, master=null;
@@ -956,7 +1048,7 @@ function applyLevel(L){
 function relabel(){
   if(!lvNameEl) return;
   if(mode==="pack" && PACKS[curPack]) lvNameEl.textContent=T(PACKS[curPack].name)+" · "+(packIdx+1)+"/"+PACKS[curPack].levels.length;
-  else if(mode==="daily" && DAILY.length){ var d=dateAgo(dailyOff), mo=(LANG==="tr" ? ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"] : ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"])[d.getMonth()]; lvNameEl.textContent=T("Daily")+" · "+(LANG==="tr" ? d.getDate()+" "+mo : mo+" "+d.getDate()); }
+  else if(mode==="daily" && DAILY.length){ var d=dateAgo(dailyOff), mo=monthName(d.getMonth(), true); lvNameEl.textContent=T("Daily")+" · "+(LANG==="tr" ? d.getDate()+" "+mo : mo+" "+d.getDate()); }
   else { var ch=chapterOf(li); lvNameEl.textContent=T("Level")+" "+(li+1)+(CHAPTERS.length>1 ? " · "+T(CHAPTERS[ch].name) : ""); }
 }
 function loadLevel(i){
@@ -992,10 +1084,12 @@ function loadLevel(i){
 }
 var dailyOff=0;   // 0 = today; >0 = archive, N days ago (full-game perk)
 function loadDaily(off){
-  isTut=false; mode="daily"; dailyOff=off||0;
+  off=Math.max(0, off||0);
+  if(!dayUnlocked(off)){ openLocked({off:off}); return; }
+  isTut=false; mode="daily"; dailyOff=off;
   var d=dateAgo(dailyOff);
   dailyKey=keyOf(d);   // credit THIS puzzle's day even if it's solved after midnight
-  var L = DAILY.length ? DAILY[dailyIndexFor(d)] : LEVELS[li];
+  var L = dailyLevelFor(d);
   relabel();
   document.getElementById("btnPrev").style.visibility="hidden";
   document.getElementById("btnNext").style.visibility="hidden";
@@ -1005,7 +1099,7 @@ function loadDaily(off){
 var curPack=-1, packIdx=0;
 function loadPackLevel(pi, k){
   var pk=PACKS[pi]; if(!pk || !pk.levels[k]) return;
-  if(!packLevelUnlocked(k, pk.id)){ showUpsell("pro", {pi:pi, k:k}); return; }
+  if(!packLevelUnlocked(k, pk.id)){ openLocked({pi:pi, k:k}); return; }
   isTut=false; mode="pack"; curPack=pi; packIdx=k;
   relabel();
   document.getElementById("btnPrev").style.visibility = k>0 ? "" : "hidden";
@@ -1758,18 +1852,21 @@ function checkWin(quiet){
     var stk2=dailyStreak();
     var suf = stk2>1 ? " - "+Tf("{0}-day streak!", stk2) : (dailyOff?"":" - "+T("see you tomorrow!"));
     document.getElementById("winMsg").textContent=(dailyOff?T("Archive daily solved!"):T("Daily solved"))+suf;
-    wn.style.display=""; backBtn();
+    wn.style.display="";
+    if(dailyOff) wn.innerHTML=icn("cal",16)+" "+T("Back to calendar"); else backBtn();
   } else if(mode==="pack"){
     var pk=PACKS[curPack];
     var pd=lsJSON("hm_flow2_packdone");
     (pd[pk.id]=pd[pk.id]||{})[packIdx]=1; localStorage.setItem("hm_flow2_packdone", JSON.stringify(pd));
     var lastOne = packIdx+1>=pk.levels.length;
-    var teaserEnd = !lastOne && !packLevelUnlocked(packIdx+1);
+    var nextLocked = !lastOne && !packLevelUnlocked(packIdx+1);
     var wm = T(pk.name)+" · "+(packIdx+1)+"/"+pk.levels.length;
     if(lastOne) wm = Tf("{0} - pack complete!", T(pk.name));
-    else if(teaserEnd) wm = Tf("{0} teaser done - {1} more levels in the full game!", T(pk.name), Math.max(0, pk.levels.length-PACK_FREE-adUnlocked(pk.id)));
     document.getElementById("winMsg").textContent = wm;
-    wn.style.display=""; if(lastOne||teaserEnd) backBtn(); else nextBtn();
+    wn.style.display="";
+    if(lastOne) backBtn();
+    else if(nextLocked) wn.innerHTML = keyCount() ? T("Next")+" · "+icn("key",15)+" "+keyCount() : icn("lock",15)+" "+T("Unlock next level");
+    else nextBtn();
   } else {
     var done=lsJSON("hm_flow2_done");
     var newly=!done[li]; done[li]=1; localStorage.setItem("hm_flow2_done", JSON.stringify(done));
@@ -1781,7 +1878,7 @@ function checkWin(quiet){
     wn.style.display = li+1<LEVELS.length ? "" : "none"; nextBtn();
   }
   if(winTid) clearTimeout(winTid);
-  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")) ovWin.classList.add("show"); }, 1250);   // a reset or Home in the window cancels it
+  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")){ updateAdFreeOffer(); ovWin.classList.add("show"); } }, 1250);   // a reset or Home in the window cancels it
 }
 
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
@@ -2352,6 +2449,7 @@ function icn(name,sz,extra){
     arrowL:'<path d="M15 5l-7 7 7 7"/>',
     arrowR:'<path d="M9 5l7 7-7 7"/>',
     check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+    key:'<circle cx="8" cy="15.5" r="4.2"/><path d="M11 12.5 19.5 4M15.8 7.7l2.6 2.6M13.6 9.9l1.9 1.9"/>',
     globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18M4.5 7h15M4.5 17h15"/>',
     coffee:'<path d="M4 8.5h12v5.5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 9.5h2.4a2.4 2.4 0 0 1 0 4.8H16"/><path d="M7 2.6c-.5.9.5 1.6 0 2.8M11 2.6c-.5.9.5 1.6 0 2.8"/>'
   };
@@ -2380,7 +2478,13 @@ function packIcon(id,sz){
 /* ---------- level picker & controls ----------
    Two-level picker: the HUB lists Continue/Daily plus one CARD per chapter and
    per pack; tapping a card opens that set's level grid with a back button. */
-var pickView=null;   // null = hub; {ch:c} = a chapter's grid; {pk:pi} = a pack's grid; {arch:1} = daily archive
+var pickView=null;   // null = hub; {ch:c} = a chapter's grid; {pk:pi} = a pack's grid; {cal:{y,m}} = daily calendar month
+function keyLine(){
+  if(!keysMatter()) return "";
+  var n=keyCount();
+  return '<div class="keyline">'+icn("key",14)+" "+(n ? Tf("<b>{0}</b> keys - a key opens any locked puzzle", n) : Tf("Watch a video for {0} keys - a key opens any locked puzzle", UNLOCK_BATCH))+'</div>';
+}
+function calView(d){ d=d||new Date(); return {y:d.getFullYear(), m:d.getMonth()}; }
 function renderPicker(){
   var done=lsJSON("hm_flow2_done"), nd=0;
   for(var i0=0;i0<LEVELS.length;i0++) if(done[i0]) nd++;
@@ -2395,8 +2499,8 @@ function renderPicker(){
   document.getElementById("btnHow").style.display = root ? "" : "none";
   var ab=document.getElementById("btnArch");
   ab.style.display = root ? "" : "none";
-  ab.innerHTML = icn("cal",17)+" "+T("Daily Archive") + (entFull() ? "" : "  "+icn("lock",15));
-  document.getElementById("archArea").style.display = (pickView && pickView.arch) ? "" : "none";
+  ab.innerHTML = icn("cal",17)+" "+T("Daily Calendar");
+  document.getElementById("archArea").style.display = (pickView && pickView.cal) ? "" : "none";
   // continue: the first unsolved level in an UNLOCKED chapter
   var cont=-1; for(var c2=0;c2<LEVELS.length;c2++){ if(!done[c2] && chapterUnlocked(chapterOf(c2))){ cont=c2; break; } }
   var cb=document.getElementById("btnContinue");
@@ -2426,13 +2530,33 @@ function renderPicker(){
         +'<span class="pcprog">'+ndp+"/"+pk.levels.length+'</span></button>';
     });
     pa.innerHTML=ph;
-  } else if(pickView.arch){
-    // daily ARCHIVE: full-game owners can replay the last 3 weeks
-    document.getElementById("pickTitle").textContent=T("Daily Archive");
-    var ah='<button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button><div class="pkgrid">';
-    for(var ao=1;ao<=21;ao++){ var ad=dateAgo(ao);
-      ah+='<button class="pkbtn" data-ago="'+ao+'"><span>'+ad.getDate()+'</span><span class="pkd">'+(dd[keyOf(ad)]?icn("check",11):"")+'</span></button>'; }
-    ah+='</div>';
+  } else if(pickView.cal){
+    // the DAILY CALENDAR: every day since launch. Today is free; past days are open
+    // with Pro, once solved, or for a key.
+    document.getElementById("pickTitle").textContent=T("Daily Calendar");
+    var now=new Date(), first=new Date(CAL_EPOCH*86400000), fy=first.getUTCFullYear(), fm=first.getUTCMonth();
+    if(dayNum(now)<CAL_EPOCH){ fy=now.getFullYear(); fm=now.getMonth(); }   // clock before launch: just this month
+    var cy=pickView.cal.y, cm=pickView.cal.m, ny=now.getFullYear(), nm=now.getMonth();
+    if(cy*12+cm > ny*12+nm){ cy=ny; cm=nm; } if(cy*12+cm < fy*12+fm){ cy=fy; cm=fm; }
+    pickView.cal={y:cy, m:cm};
+    var canPrev = cy*12+cm > fy*12+fm, canNext = cy*12+cm < ny*12+nm;
+    var ah='<button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button>'
+      +'<div class="calnav"><button class="calarr" data-dm="-1"'+(canPrev?"":" disabled")+' aria-label="'+T("Previous month")+'">'+icn("arrowL",16)+'</button>'
+      +'<span class="calm">'+monthName(cm)+" "+cy+'</span>'
+      +'<button class="calarr" data-dm="1"'+(canNext?"":" disabled")+' aria-label="'+T("Next month")+'">'+icn("arrowR",16)+'</button></div>'
+      +'<div class="calgrid">';
+    var wd = LANG==="tr" ? ["Pt","Sa","Ça","Pe","Cu","Ct","Pz"] : ["Mo","Tu","We","Th","Fr","Sa","Su"];
+    for(var w=0;w<7;w++) ah+='<span class="calwd">'+wd[w]+'</span>';
+    var d1=new Date(cy,cm,1), lead=(d1.getDay()+6)%7, dim=new Date(cy,cm+1,0).getDate(), today=dayNum(now), nOpen=0, nDone=0;
+    for(var b0=0;b0<lead;b0++) ah+='<span class="cday na"></span>';
+    for(var dn=1;dn<=dim;dn++){
+      var dt=new Date(cy,cm,dn), dnum=dayNum(dt), off=today-dnum;
+      if(off<0 || dnum<CAL_EPOCH && today>=CAL_EPOCH){ ah+='<span class="cday fut"><span>'+dn+'</span><span class="pkd"></span></span>'; continue; }
+      var solvedD=!!dd[keyOf(dt)], open=dayUnlocked(off); nOpen++; if(solvedD) nDone++;
+      ah+='<button class="cday'+(off===0?" today":"")+(solvedD?" dn":"")+(open?"":" lk")+(mode==="daily"&&dailyOff===off?" cur":"")+'" data-ago="'+off+'"><span>'+dn+'</span><span class="pkd">'
+        +(solvedD?icn("check",10):(open?"":icn("lock",9)))+'</span></button>';
+    }
+    ah+='</div><div class="calsum">'+Tf("{0}/{1} solved this month", nDone, nOpen)+'</div>'+keyLine();
     document.getElementById("archArea").innerHTML=ah;
     pg.innerHTML=""; pa.innerHTML="";
   } else if(pickView.ch!=null){
@@ -2455,7 +2579,7 @@ function renderPicker(){
       var open=packLevelUnlocked(k, pk2.id);
       ph2+='<button class="pkbtn'+(mode==="pack"&&curPack===pi2&&packIdx===k?" cur":"")+(open?"":" lk")+'" data-p="'+pi2+'" data-k="'+k+'"><span>'+(k+1)+'</span><span class="pkd">'+(d2[k]?icn("check",11):(open?"":icn("lock",10)))+'</span></button>';
     }
-    ph2+='</div>';
+    ph2+='</div>'+keyLine();
     pg.innerHTML=""; pa.innerHTML=ph2;
   }
   // scroll: top of the view, or centre the current level's button in a grid
@@ -2548,17 +2672,19 @@ document.getElementById("btnMenuKofi").addEventListener("click", function(){ ens
 document.getElementById("btnDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); loadDaily(0); });
 document.getElementById("archArea").addEventListener("click", function(e){
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
-  var b=e.target.closest(".pkbtn"); if(!b || b.dataset.ago==null) return;
-  ensureAudio(); hideMenu(); ovPick.classList.remove("show"); loadDaily(+b.dataset.ago);
+  var nv=e.target.closest(".calarr");
+  if(nv){ if(nv.disabled || !pickView || !pickView.cal) return; ensureAudio();
+    var t=pickView.cal.y*12+pickView.cal.m+(+nv.dataset.dm); pickView={cal:{y:Math.floor(t/12), m:t%12}}; renderPicker(); return; }
+  var b=e.target.closest(".cday"); if(!b || b.dataset.ago==null) return;
+  ensureAudio(); var off=+b.dataset.ago;
+  if(dayUnlocked(off)){ hideMenu(); ovPick.classList.remove("show"); loadDaily(off); }
+  else openLocked({off:off});
 });
-// archive: owners browse it; everyone else gets the Huemeld Pro pitch
+// the daily calendar: open to everyone (locked past days take a key, a video or Pro)
 var ovUp=document.getElementById("ovUp");
 (function(){ var ic=["noads","packs","mix","cal","unlock"], li=document.querySelectorAll("#ovUp .upic");
   for(var i=0;i<li.length;i++) li[i].innerHTML = ic[i]==="mix" ? packIcon("mix",18) : icn(ic[i],18); })();
-document.getElementById("btnArch").addEventListener("click", function(){ ensureAudio();
-  if(entFull()){ pickView={arch:1}; renderPicker(); }
-  else showUpsell("pro");
-});
+document.getElementById("btnArch").addEventListener("click", function(){ ensureAudio(); pickView={cal:calView()}; renderPicker(); });
 /* ---------- the upsell: Huemeld Pro, plus "watch a video to unlock a batch" on a locked pack level ---------- */
 function updateProEntry(){
   var b=document.getElementById("btnMenuPro");
@@ -2573,7 +2699,7 @@ function refreshProLabels(){
   ["btnUpBuy","btnFull"].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=lbl; });
 }
 window.__applyPrices=function(p){ if(p && p.full){ PRO_PRICE=p.full; refreshProLabels(); } };
-var pendingUnlock=null;   // {pi,k} the locked pack level a rewarded video would open
+var pendingUnlock=null;   // {pi,k} pack level or {off} past day: what the video's first key opens
 function showUpsell(mode, unlock){
   if(entFull()) return;                                   // nothing left to sell
   var t=document.getElementById("upTitle"), d=document.getElementById("upDesc"),
@@ -2581,10 +2707,9 @@ function showUpsell(mode, unlock){
   var nb=nativeBridge();
   pendingUnlock = (unlock && nb && nb.rewarded) ? unlock : null;   // rewarded only exists in the app
   if(pendingUnlock){
-    var pk=PACKS[unlock.pi];
-    t.innerHTML=icn("unlock",20)+" "+T("Unlock more levels");
-    d.textContent=Tf("Watch a short video to unlock the next {0} levels of {1} - or get the whole game with Pro.", UNLOCK_BATCH, T(pk.name));
-    wa.innerHTML=icn("play",16)+" "+Tf("Watch to unlock {0} levels", UNLOCK_BATCH);
+    t.innerHTML=icn("key",20)+" "+T("Unlock with keys");
+    d.textContent=Tf("Watch a short video for {0} keys. Each key opens any locked puzzle - a pack level or a past daily - and this one opens right away. Or get the whole game with Pro.", UNLOCK_BATCH);
+    wa.innerHTML=icn("play",16)+" "+Tf("Watch for {0} keys", UNLOCK_BATCH);
     wa.style.display="";
   } else {
     t.innerHTML=icn("spark",20)+" "+T("Huemeld Pro"); d.textContent=T("One purchase, the whole game:");
@@ -2602,10 +2727,10 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
   toast(T("Loading a video…"));
   nb.rewarded(function(ok, why){
-    if(ok){ noteAdShown(); grantAdUnlock(PACKS[u.pi].id); pendingUnlock=null; ovUp.classList.remove("show");
-      try{ renderPicker(); }catch(e){}
-      toast(Tf("{0} more levels unlocked!", UNLOCK_BATCH));
-      loadPackLevel(u.pi, u.k);
+    if(ok){ noteAdShown(); setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; ovUp.classList.remove("show");
+      spendKey(u);
+      toast(Tf("{0} keys earned - 1 used here, {1} left", UNLOCK_BATCH, keyCount()));
+      openTarget(u);
     } else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
     else if(why!=="busy") toast(T("Not unlocked - the video didn't finish"));
   });
@@ -2638,15 +2763,45 @@ document.getElementById("pkgrid").addEventListener("click", function(e){
 document.getElementById("btnPrev").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li-1); else if(mode==="pack") loadPackLevel(curPack, packIdx-1); });
 document.getElementById("btnNext").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li+1); else if(mode==="pack") loadPackLevel(curPack, packIdx+1); });
 document.getElementById("btnReset").addEventListener("click", function(){ ensureAudio(); if(mode==="daily") loadDaily(dailyOff); else if(mode==="pack") loadPackLevel(curPack, packIdx); else loadLevel(li); });
+/* where the win card's Next goes */
+function winNext(){
+  if(mode==="daily"){
+    if(dailyOff){ var d=dateAgo(dailyOff); ovWin.classList.remove("show"); pickView={cal:calView(d)}; renderPicker(); ovPick.classList.add("show"); }
+    else loadLevel(li);
+  }
+  else if(mode==="pack"){
+    if(packIdx+1<PACKS[curPack].levels.length) loadPackLevel(curPack, packIdx+1);   // locked: a key, or the unlock offer
+    else { ovWin.classList.remove("show"); pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); }
+  }
+  else loadLevel(li+1);
+}
 document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio();
-  maybeInterstitial(function(){   // Android free players: an occasional ad sits here, between levels
-    if(mode==="daily") loadLevel(li);
-    else if(mode==="pack"){
-      if(packIdx+1<PACKS[curPack].levels.length && packLevelUnlocked(packIdx+1)) loadPackLevel(curPack, packIdx+1);
-      else loadLevel(li);
-    }
-    else loadLevel(li+1);
-  }); });
+  // the next pack level is locked and there's no key: go straight to the unlock offer -
+  // never an interstitial right before "watch a video"
+  if(mode==="pack" && packIdx+1<PACKS[curPack].levels.length && !packLevelUnlocked(packIdx+1) && !keyCount()){ winNext(); return; }
+  maybeInterstitial(winNext);   // Android free players: an occasional ad sits here, between levels
+});
+/* "watch a video instead": offered ONLY when an interstitial is due (Android free players) -
+   the player can swap that ad for a rewarded video and get 30 ad-free minutes. Never
+   offered in addition to an interstitial. */
+function updateAdFreeOffer(){
+  var b=document.getElementById("btnWinAdFree"), nb=nativeBridge();
+  var on = !!(nb && nb.rewarded) && interstitialDue() && (!nb.interstitialReady || nb.interstitialReady());   // only when an ad would really show
+  b.style.display = on ? "" : "none";
+  if(on) b.innerHTML=icn("play",14)+" "+T("Watch a video instead")+"<small>"+Tf("then no ads for {0} min", ADFREE_MIN)+"</small>";
+}
+document.getElementById("btnWinAdFree").addEventListener("click", function(){ ensureAudio();
+  var nb=nativeBridge(), b=this; if(!nb || !nb.rewarded){ b.style.display="none"; return; }
+  toast(T("Loading a video…"));
+  nb.rewarded(function(ok, why){
+    if(why==="busy") return;
+    b.style.display="none";
+    if(ok){ noteAdShown(); localStorage.setItem("hm_flow2_adfree_until", ""+(Date.now()+ADFREE_MIN*60e3));
+      toast(Tf("No ads for {0} minutes - enjoy!", ADFREE_MIN)); winNext(); }
+    else if(why==="unavailable"){ toast(T("No video available right now - try again in a moment")); }
+    else { noteAdShown(); winNext(); }   // closed early: an ad was still seen - no interstitial on top
+  });
+});
 
 document.getElementById("btnUndo").addEventListener("click", function(){ ensureAudio(); if(demoing || drag) return; if(undoStack.length){ restoreState(undoStack.pop()); checkWin(true); } });
 
@@ -2686,9 +2841,15 @@ function paceGap(){   // ms between interstitials for THIS player's pace
 }
 function lastAdAt(){ return +(localStorage.getItem("hm_flow2_lastad")||0) || 0; }
 function noteAdShown(){ localStorage.setItem("hm_flow2_lastad", ""+Date.now()); }
+var ADFREE_MIN=30;
+function adFreeLeft(){   // ms of the "watched a video instead" window still running
+  var u=+(localStorage.getItem("hm_flow2_adfree_until")||0)||0, left=u-Date.now();
+  return (left>0 && left<=ADFREE_MIN*60e3) ? left : 0;   // a clock set back can't stretch it
+}
 function interstitialDue(){
   var nb=nativeBridge();
   if(!nb || !nb.interstitial || !isAndroidApp() || entNoAds() || demoing) return false;
+  if(adFreeLeft()>0) return false;
   if(solveCount<AD_GRACE_SOLVES || sessionSolves<2) return false;
   return Date.now()-lastAdAt() >= paceGap();
 }
@@ -2855,6 +3016,12 @@ window.__flow={
   hints:function(){ return {shown:ghostStrokes.length, order:(hintOrder?hintOrder.length:null), has:!!levelSol()}; },
   mode:function(){ return mode; },
   daily:loadDaily,
+  dailyLevelFor:dailyLevelFor,
+  keys:function(v){ if(v!=null) setKeys(v); return keyCount(); },
+  dayUnlocked:dayUnlocked,
+  adFreeLeft:adFreeLeft,
+  interstitialDue:interstitialDue,
+  sessionSolves:function(v){ if(v!=null) sessionSolves=v; return sessionSolves; },
   pack:loadPackLevel,
   packs:function(){ return PACKS; },
   chapters:function(){ return CHAPTERS.map(function(C,c){ return {name:C.name, n:C.n, unlocked:chapterUnlocked(c), solved:solvedInChapter(c), need:chapterNeed(c)}; }); },
@@ -2864,7 +3031,7 @@ window.__flow={
   packFree:PACK_FREE,
   undo:function(){ if(undoStack.length) restoreState(undoStack.pop()); },
   undoDepth:function(){ return undoStack.length; },
-  data:function(){ return { campaign:LEVELS, daily:DAILY }; },
+  data:function(){ return { campaign:LEVELS, daily:DAILY, calendar:CAL }; },
   applyObj:function(L){ isTut=false; mode="campaign"; lvNameEl.textContent="Test"; applyLevel(L); }
 };
 })();

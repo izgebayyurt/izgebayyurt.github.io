@@ -85,10 +85,15 @@ The privacy policy Apple requires is live at `huemeld/privacy.html`.
 ### The model (final — fully wired in the shell)
 - **Free**: the whole 250-level campaign (chapters gate by progress: solve 2/3 to
   open the next), today's daily, and the first 5 levels of every pack. **No forced
-  ads.** Optional rewarded videos: one reveals a hint pipe, one unlocks the next 8
-  levels of a pack.
+  ads.** Optional rewarded videos: one reveals a hint pipe; one earns **8 keys** - a
+  key opens any one locked puzzle (a pack level or a past day of the daily calendar),
+  in any order. Android free players also get gentle between-levels interstitials and
+  can swap a due one for a rewarded video -> 30 min ad-free (see `interstitialDue()`).
 - **$2.99 — Huemeld Pro** → flips `hm_flow2_ent_full` (bridge: `buyFull(cb)`):
-  all 7 packs + the 250-level Medley (600 levels) + the daily archive (last 3
-  weeks replayable, streak-repairing) + instant chapter unlock + free hints.
+  all 7 packs + the 250-level Medley (600 levels) + the whole daily calendar (every
+  day since launch, 2026-11-01) + instant chapter unlock + free hints.
+- **Daily calendar**: one unique puzzle per date from launch day, 3 years generated
+  ahead (`calendar` in `flow-data.js`; the first 90 days keep the original rotation).
+  Today's is free for everyone.
 - Remove Ads (`hm_flow2_ent_noads`) is retired but still honoured for past buyers.
 The purchase buttons appear only when the native bridge exists. Test any state on web via `__flow.entNoAds(true)` / `__flow.entFull(true)`.
