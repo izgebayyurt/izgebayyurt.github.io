@@ -149,8 +149,6 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .calsum{ font-family:var(--font-d); font-size:12px; font-weight:600; color:var(--ink-soft); margin-top:8px; }
 .keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
 .keyline b{ color:var(--ink); }
-#btnWinAdFree{ display:block; margin:12px auto 0; height:auto; min-height:46px; padding:6px 22px; font-size:15px; line-height:1.2; }
-#btnWinAdFree small{ display:block; font-size:11.5px; font-weight:600; opacity:.72; }
 .pkbtn.cur, .cday.cur{ background:#ffd15c; color:#2c2733; }
 .pkbtn.lk{ opacity:.32; pointer-events:none; }
 /* hub cards: one button per chapter / pack, drilling into its level grid */
@@ -302,7 +300,6 @@ body.menuopen .helpfab{ display:none; }
         <h2>Solved!</h2>
         <p id="winMsg">Every cell painted.</p>
         <button class="mk" id="btnWinNext">Next →</button>
-        <button class="mk" id="btnWinAdFree" style="background:#bfe3ff;display:none">Watch a video instead</button>
       </div>
     </div>
     <div class="ov" id="ovPick">
@@ -562,15 +559,12 @@ var TR = {
   "Unlock next level":"Sonraki bölümü aç",
   "Unlock with keys":"Anahtarla aç",
   "Watch for {0} keys":"{0} anahtar için izle",
-  "Watch a short video for {0} keys. Each key opens any locked puzzle - a pack level or a past daily - and this one opens right away. Or get the whole game with Pro.":"Kısa bir video izle, {0} anahtar kazan. Her anahtar kilitli bir bulmacayı açar - bir paket bölümünü ya da geçmiş bir günlüğü - bu bulmaca da hemen açılır. Ya da Pro ile tüm oyunu al.",
+  "Watch a short video to get {0} keys. Each key can be used to unlock a locked level. Or get the whole game with Huemeld Pro.":"Kısa bir video izle, {0} anahtar kazan. Her anahtarla kilitli bir bölümü açabilirsin. Ya da Huemeld Pro ile tüm oyunu al.",
   "{0} keys earned - 1 used here, {1} left":"{0} anahtar kazandın - 1 tanesi burada kullanıldı, {1} kaldı",
   "Unlocked with a key · {0} left":"Anahtarla açıldı · {0} kaldı",
   "Unlocked with your last key":"Son anahtarınla açıldı",
   "<b>{0}</b> keys - a key opens any locked puzzle":"<b>{0}</b> anahtar - her anahtar kilitli bir bulmacayı açar",
   "Watch a video for {0} keys - a key opens any locked puzzle":"Bir video izle, {0} anahtar kazan - her anahtar kilitli bir bulmacayı açar",
-  "Watch a video instead":"Yerine video izle",
-  "then no ads for {0} min":"sonra {0} dk reklam yok",
-  "No ads for {0} minutes - enjoy!":"{0} dakika reklam yok - keyfini çıkar!",
   "Watch a short video to unlock the next {0} levels of {1} - or get the whole game with Pro.":"{1} paketinin sonraki {0} bölümünü açmak için kısa bir video izle - ya da Pro ile tüm oyunu al.",
   "Watch to unlock {0} levels":"{0} bölüm açmak için izle",
   "Loading a video…":"Video yükleniyor…",
@@ -1842,7 +1836,6 @@ function checkWin(quiet){
   updateUndoUI(); updateHintUI();
   if(demoing) return;   // the ghost demo celebrates but earns nothing - no progress, no overlay
   solveCount++; localStorage.setItem("hm_flow2_solves",""+solveCount);
-  sessionSolves++; noteSolveTime(levelActiveMs);   // feeds the (Android-only) ad scheduler - see monetization seams
   var wn=document.getElementById("btnWinNext");
   document.querySelector("#ovWin h2").innerHTML=T("Solved!")+" "+icn("spark",20);
   var nextBtn = function(){ wn.innerHTML=T("Next")+" "+icn("arrowR",15); };
@@ -1878,7 +1871,7 @@ function checkWin(quiet){
     wn.style.display = li+1<LEVELS.length ? "" : "none"; nextBtn();
   }
   if(winTid) clearTimeout(winTid);
-  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")){ updateAdFreeOffer(); ovWin.classList.add("show"); } }, 1250);   // a reset or Home in the window cancels it
+  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")) ovWin.classList.add("show"); }, 1250);   // a reset or Home in the window cancels it
 }
 
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
@@ -2708,7 +2701,7 @@ function showUpsell(mode, unlock){
   pendingUnlock = (unlock && nb && nb.rewarded) ? unlock : null;   // rewarded only exists in the app
   if(pendingUnlock){
     t.innerHTML=icn("key",20)+" "+T("Unlock with keys");
-    d.textContent=Tf("Watch a short video for {0} keys. Each key opens any locked puzzle - a pack level or a past daily - and this one opens right away. Or get the whole game with Pro.", UNLOCK_BATCH);
+    d.textContent=Tf("Watch a short video to get {0} keys. Each key can be used to unlock a locked level. Or get the whole game with Huemeld Pro.", UNLOCK_BATCH);
     wa.innerHTML=icn("play",16)+" "+Tf("Watch for {0} keys", UNLOCK_BATCH);
     wa.style.display="";
   } else {
@@ -2727,7 +2720,7 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
   toast(T("Loading a video…"));
   nb.rewarded(function(ok, why){
-    if(ok){ noteAdShown(); setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; ovUp.classList.remove("show");
+    if(ok){ setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; ovUp.classList.remove("show");
       spendKey(u);
       toast(Tf("{0} keys earned - 1 used here, {1} left", UNLOCK_BATCH, keyCount()));
       openTarget(u);
@@ -2775,33 +2768,7 @@ function winNext(){
   }
   else loadLevel(li+1);
 }
-document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio();
-  // the next pack level is locked and there's no key: go straight to the unlock offer -
-  // never an interstitial right before "watch a video"
-  if(mode==="pack" && packIdx+1<PACKS[curPack].levels.length && !packLevelUnlocked(packIdx+1) && !keyCount()){ winNext(); return; }
-  maybeInterstitial(winNext);   // Android free players: an occasional ad sits here, between levels
-});
-/* "watch a video instead": offered ONLY when an interstitial is due (Android free players) -
-   the player can swap that ad for a rewarded video and get 30 ad-free minutes. Never
-   offered in addition to an interstitial. */
-function updateAdFreeOffer(){
-  var b=document.getElementById("btnWinAdFree"), nb=nativeBridge();
-  var on = !!(nb && nb.rewarded) && interstitialDue() && (!nb.interstitialReady || nb.interstitialReady());   // only when an ad would really show
-  b.style.display = on ? "" : "none";
-  if(on) b.innerHTML=icn("play",14)+" "+T("Watch a video instead")+"<small>"+Tf("then no ads for {0} min", ADFREE_MIN)+"</small>";
-}
-document.getElementById("btnWinAdFree").addEventListener("click", function(){ ensureAudio();
-  var nb=nativeBridge(), b=this; if(!nb || !nb.rewarded){ b.style.display="none"; return; }
-  toast(T("Loading a video…"));
-  nb.rewarded(function(ok, why){
-    if(why==="busy") return;
-    b.style.display="none";
-    if(ok){ noteAdShown(); localStorage.setItem("hm_flow2_adfree_until", ""+(Date.now()+ADFREE_MIN*60e3));
-      toast(Tf("No ads for {0} minutes - enjoy!", ADFREE_MIN)); winNext(); }
-    else if(why==="unavailable"){ toast(T("No video available right now - try again in a moment")); }
-    else { noteAdShown(); winNext(); }   // closed early: an ad was still seen - no interstitial on top
-  });
-});
+document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio(); winNext(); });
 
 document.getElementById("btnUndo").addEventListener("click", function(){ ensureAudio(); if(demoing || drag) return; if(undoStack.length){ restoreState(undoStack.pop()); checkWin(true); } });
 
@@ -2812,53 +2779,9 @@ document.getElementById("btnUndo").addEventListener("click", function(){ ensureA
    (no ads shown). See PUBLISHING.md. */
 function nativeBridge(){ return (typeof window!=="undefined" && window.HuemeldNative) ? window.HuemeldNative : null; }
 var solveCount=+(localStorage.getItem("hm_flow2_solves")||0);
-/* ADS. Everywhere: opt-in rewarded videos only (a hint, or the next batch of pack levels).
-   ANDROID free players additionally get an occasional between-levels interstitial -
-   never on iOS, never on the web, never for Pro / legacy Remove-Ads owners - only at the
-   natural break of tapping Next on the win card, and gently:
-   - none until 10 solves in total (the gentle opening stays ad-free);
-   - from the 2nd solve of each app session on, at most one per GAP, where GAP follows
-     the player's pace: 3 min for fast solvers (median <= 30 s), 5 min for slow ones
-     (median >= 120 s), linear between - slow players are never rushed;
-   - any ad (rewarded videos included) restarts the clock;
-   - if no ad is loaded, play just continues (it shows at a later Next). */
-var sessionSolves=0;
-var AD_GRACE_SOLVES=10, AD_GAP_FAST=180e3, AD_GAP_SLOW=300e3, PACE_FAST=30, PACE_SLOW=120;
-function isAndroidApp(){ try{ return isNativeApp() && window.Capacitor.getPlatform()==="android"; }catch(e){ return false; } }
-function noteSolveTime(ms){
-  var sec=Math.round(ms/1000); if(!(sec>0)) return;
-  var a=[]; try{ a=JSON.parse(localStorage.getItem("hm_flow2_pace")||"[]"); }catch(e){}
-  if(!Array.isArray(a)) a=[];
-  a.push(sec); while(a.length>5) a.shift();
-  localStorage.setItem("hm_flow2_pace", JSON.stringify(a));
-}
-function paceGap(){   // ms between interstitials for THIS player's pace
-  var a=[]; try{ a=JSON.parse(localStorage.getItem("hm_flow2_pace")||"[]"); }catch(e){}
-  if(!Array.isArray(a) || !a.length) return AD_GAP_SLOW;   // no data yet: be gentle
-  var b=a.slice().sort(function(x,y){ return x-y; }), m=b[Math.floor(b.length/2)];
-  var k=Math.max(0, Math.min(1, (m-PACE_FAST)/(PACE_SLOW-PACE_FAST)));
-  return Math.round(AD_GAP_FAST + k*(AD_GAP_SLOW-AD_GAP_FAST));
-}
-function lastAdAt(){ return +(localStorage.getItem("hm_flow2_lastad")||0) || 0; }
-function noteAdShown(){ localStorage.setItem("hm_flow2_lastad", ""+Date.now()); }
-var ADFREE_MIN=30;
-function adFreeLeft(){   // ms of the "watched a video instead" window still running
-  var u=+(localStorage.getItem("hm_flow2_adfree_until")||0)||0, left=u-Date.now();
-  return (left>0 && left<=ADFREE_MIN*60e3) ? left : 0;   // a clock set back can't stretch it
-}
-function interstitialDue(){
-  var nb=nativeBridge();
-  if(!nb || !nb.interstitial || !isAndroidApp() || entNoAds() || demoing) return false;
-  if(adFreeLeft()>0) return false;
-  if(solveCount<AD_GRACE_SOLVES || sessionSolves<2) return false;
-  return Date.now()-lastAdAt() >= paceGap();
-}
-/* the win card's Next: show the ad (if due and loaded) BETWEEN levels, then continue */
-function maybeInterstitial(then){
-  if(!interstitialDue()){ then(); return; }
-  nativeBridge().interstitial(then);
-}
-window.__adShown=noteAdShown;   // the bridge calls this when an interstitial actually appears
+/* ADS: opt-in rewarded videos only, on iOS and Android alike - a hint, or 8 keys.
+   No interstitials anywhere (retired for good: they push players to airplane mode
+   instead of to Huemeld Pro). */
 
 /* ---------- rewarded-ad hints: watch a video, reveal a ghost of one pipe ----------
    Solution strokes ship as L.sol (or L.demo on tutorial/pack-1 boards). Longest
@@ -2899,7 +2822,7 @@ document.getElementById("btnHint").addEventListener("click", function(){
   if(entNoAds() || !nb || !nb.rewarded){ grantHint(); return; }   // paid players + web: free hints
   toast(T("Loading a video for your hint…"));
   nb.rewarded(function(ok, why){
-    if(ok){ noteAdShown(); grantHint(); }
+    if(ok) grantHint();
     else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
     else if(why!=="busy") toast(T("No hint yet - the video didn't finish")); });
 });
@@ -3019,9 +2942,6 @@ window.__flow={
   dailyLevelFor:dailyLevelFor,
   keys:function(v){ if(v!=null) setKeys(v); return keyCount(); },
   dayUnlocked:dayUnlocked,
-  adFreeLeft:adFreeLeft,
-  interstitialDue:interstitialDue,
-  sessionSolves:function(v){ if(v!=null) sessionSolves=v; return sessionSolves; },
   pack:loadPackLevel,
   packs:function(){ return PACKS; },
   chapters:function(){ return CHAPTERS.map(function(C,c){ return {name:C.name, n:C.n, unlocked:chapterUnlocked(c), solved:solvedInChapter(c), need:chapterNeed(c)}; }); },
