@@ -68,7 +68,8 @@ npm run android          # sync-www + cap sync android + open Android Studio
 ```
 
 In Android Studio:
-- [ ] Let Gradle sync. Bump **versionCode**/**versionName** in `android/app/build.gradle` for each upload.
+- [ ] Let Gradle sync (Gradle JDK: **jbr-21 / Embedded JDK** — Java 25 is too new for Gradle 8.11). **Bump `versionCode`** in `android/app/build.gradle` for EVERY upload (Play rejects a reused one; it's 2 after the first upload) and `versionName` for each public release.
+- [x] `minSdkVersion` is **24** (Android 7.0): Play's automatic protection needs 24+; it drops well under 1% of devices.
 - [ ] **Build → Generate Signed Bundle / APK → Android App Bundle (.aab)**. Create an upload keystore (keep it safe) and enroll in **Play App Signing**.
 - [x] SDK: `compileSdk`/`targetSdk` are **35** (Play's requirement since Aug 2025), with AGP 8.7.2 / Gradle 8.11.1 and an edge-to-edge opt-out in `styles.xml` so Android 15 doesn't draw the game under the status bar. **Verify** the first Gradle sync + a run on an Android 15 emulator — this was configured without an Android SDK to build against.
 
