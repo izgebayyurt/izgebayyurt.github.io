@@ -1,6 +1,6 @@
 require_relative '../../node_modules/@capacitor/ios/scripts/pods_helpers'
 
-platform :ios, '13.0'
+platform :ios, '15.0'
 use_frameworks!
 
 # workaround to avoid Xcode caching of Pods that requires
@@ -21,14 +21,8 @@ end
 target 'App' do
   capacitor_pods
   # Add your Pods here.
-  # NOTE: this pin MUST live here, not inside capacitor_pods — `npx cap sync`
-  # regenerates the whole `def capacitor_pods` body and would wipe it.
-  #
-  # The admob plugin (6.x) still uses the UMP-prefixed consent classes
-  # (UMPConsentInformation, UMPRequestParameters, …). GoogleUserMessagingPlatform
-  # 3.0 dropped the "UMP" prefix, which breaks the plugin's Swift. Pin to the
-  # 2.x line the plugin was written against so those symbols still resolve.
-  pod 'GoogleUserMessagingPlatform', '~> 2.3'
+  # (The old GoogleUserMessagingPlatform '~> 2.3' pin is gone: the AdMob plugin 8.x
+  #  is built for UMP 3.x and brings it itself.)
 end
 
 post_install do |installer|

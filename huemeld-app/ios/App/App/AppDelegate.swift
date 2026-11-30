@@ -1,6 +1,5 @@
 import UIKit
 import Capacitor
-import AppTrackingTransparency
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -27,19 +26,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Present the App Tracking Transparency prompt from the native app lifecycle.
-        // iOS only shows the dialog while the app is in the *active* state, which this
-        // callback guarantees — requesting from the webview at page-load is too early
-        // (the app is still 'inactive') and the prompt is silently skipped. A short
-        // delay lets the launch UI settle; the .notDetermined guard means it only ever
-        // asks once (iOS also enforces once-per-install).
-        if #available(iOS 14, *) {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-                if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                    ATTrackingManager.requestTrackingAuthorization { _ in }
-                }
-            }
-        }
+        // With UIScene (Capacitor 8.5+) iOS no longer calls this - the App Tracking
+        // Transparency prompt lives in SceneDelegate.sceneDidBecomeActive instead.
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
@@ -59,4 +47,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
     }
 
+
+    func application(_ application: UIApplication,
+                     configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+
+        let config = UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+        config.delegateClass = SceneDelegate.self
+        return config
+    }
 }

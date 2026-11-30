@@ -110,14 +110,17 @@ npx cap open ios         # opens Xcode
 > `@capacitor/preferences` (save backup) and `@capacitor/haptics` were added after the
 > last committed sync, so their pods only arrive with this step.
 
-If the build fails with a wall of `UMPRequestParameters` / `UMPConsentInformation`
-"has been renamed" errors, the UMP pod resolved to 3.x. The AdMob plugin (6.x)
-still uses the `UMP`-prefixed consent classes, which 3.0 renamed. The Podfile
-pins `GoogleUserMessagingPlatform', '~> 2.3'` (in the `target 'App'` block — **not**
-inside `def capacitor_pods`, which `cap sync` regenerates and would wipe) to prevent
-this. If you hit it anyway (e.g. a stale lockfile), run
-`pod update GoogleUserMessagingPlatform` in `ios/App`, or delete
-`ios/App/Podfile.lock` and re-run `npx cap sync ios`.
+**The app is on Capacitor 8** (upgraded for Google Play's 2026 requirements). For the
+first iOS build after that upgrade:
+- `npm install`, then `npx cap sync ios` (this runs `pod install` and pulls AdMob 13 /
+  UMP 3 / RevenueCat 5 pods). If CocoaPods complains about the lockfile, delete
+  `ios/App/Podfile.lock` and run `npx cap sync ios` again.
+- Minimum iOS is now **15.0** (was 13).
+- iOS uses **UIScene** now: `SceneDelegate.swift` creates the window, and the App
+  Tracking prompt moved there (`sceneDidBecomeActive`). Check on a fresh install that
+  the tracking prompt still appears at launch.
+- `Pods/`, `www/` and `ios/App/App/public/` are no longer committed — they're generated
+  by sync / pod install.
 
 In Xcode:
 
