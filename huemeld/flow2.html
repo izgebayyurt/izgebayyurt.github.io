@@ -839,6 +839,7 @@ function ensureAudio(){
     master.connect(comp); comp.connect(actx.destination);
   }catch(e){ actx=null; } }
   if(actx&&actx.state==="suspended") actx.resume();
+  routeMusic();   // a music element made before the AudioContext gets its gain now
   startMusic();   // first user gesture also unlocks + starts the background music
 }
 /* audio holds: the page must stay silent while the app is not the active, visible
@@ -894,13 +895,20 @@ var musicEl=null, musicOrder=[0,1,2], musicIdx=0, musicStarted=false;
 var musicFade=null;
 function musicTargetVol(){ return Math.max(0,Math.min(1, musicVolume*MUSIC_VOL)); }
 function setMusicVolume(v){ musicVolume=Math.max(0,Math.min(1,v)); localStorage.setItem("hm_flow2_musicvol",""+musicVolume); applyMusicVol(); }
-/* iOS WebKit ignores HTMLMediaElement.volume (read-only, always 1), so there the
-   slider, the fades and the ceiling did nothing. Where volume is read-only, the
-   <audio> is routed through a Web Audio GainNode and ALL music levels go through it. */
-var musicGain=null, volReadOnly=null;
-function mediaVolumeReadOnly(){
-  if(volReadOnly===null){ try{ var a=document.createElement("audio"); a.volume=0.5; volReadOnly=Math.abs(a.volume-0.5)>0.01; }catch(e){ volReadOnly=false; } }
-  return volReadOnly;
+/* iOS WebKit ignores HTMLMediaElement.volume (it may even read back what was set
+   while still playing at full level), so the slider, the fades and the ceiling did
+   nothing there. So the <audio> is ALWAYS routed through a Web Audio GainNode when
+   Web Audio exists - on every platform - and ALL music levels go through it.
+   (Only if that routing fails does the element's own volume stay as the fallback.) */
+var musicGain=null, musicRouted=false;
+function routeMusic(){
+  if(!musicEl || !actx || musicGain || musicRouted) return;
+  musicRouted=true;   // createMediaElementSource may only ever run once per element
+  try{
+    var lvl=musicEl.volume, src=actx.createMediaElementSource(musicEl), g=actx.createGain();
+    g.gain.value=lvl; src.connect(g); g.connect(actx.destination);
+    musicGain=g; musicEl.volume=1;
+  }catch(e){ musicGain=null; }
 }
 function getMusicLevel(){ return musicGain ? musicGain.gain.value : (musicEl ? musicEl.volume : 0); }
 function setMusicLevel(v){ v=Math.max(0,Math.min(1,v));
@@ -921,10 +929,7 @@ function ensureMusic(){
   if(musicEl) return;
   musicEl=document.createElement("audio"); musicEl.preload="none"; musicEl.setAttribute("aria-hidden","true"); musicEl.style.display="none";
   document.body.appendChild(musicEl);
-  if(actx && mediaVolumeReadOnly()){ try{   // iOS: level control via Web Audio (see above)
-    var src=actx.createMediaElementSource(musicEl); musicGain=actx.createGain(); musicGain.gain.value=0;
-    src.connect(musicGain); musicGain.connect(actx.destination);
-  }catch(e){ musicGain=null; } }
+  musicEl.volume=0; routeMusic();   // level control via Web Audio (see above); starts silent, applyMusicVol sets it
   musicEl.addEventListener("ended", function(){ musicIdx=(musicIdx+1)%MUSIC_TRACKS.length; musicPlayCurrent(); });
   for(var i=musicOrder.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=musicOrder[i]; musicOrder[i]=musicOrder[j]; musicOrder[j]=t; }  // shuffle the order
 }
@@ -2939,6 +2944,7 @@ window.__flow={
   hints:function(){ return {shown:ghostStrokes.length, order:(hintOrder?hintOrder.length:null), has:!!levelSol()}; },
   mode:function(){ return mode; },
   daily:loadDaily,
+  musicLevel:function(){ return {level:getMusicLevel(), gain:!!musicGain, elVol:musicEl?musicEl.volume:null, playing:!!(musicEl&&!musicEl.paused)}; },
   dailyLevelFor:dailyLevelFor,
   keys:function(v){ if(v!=null) setKeys(v); return keyCount(); },
   dayUnlocked:dayUnlocked,
