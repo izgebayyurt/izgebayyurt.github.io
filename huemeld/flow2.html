@@ -242,13 +242,13 @@ body.menuopen .helpfab{ display:none; }
 .vol::-moz-range-thumb{ width:22px; height:22px; border-radius:50%; background:#fff; border:2.5px solid var(--line); box-shadow:0 2px 3px rgba(0,0,0,.3); cursor:pointer; }
 .vol:disabled{ opacity:.4; }
 /* colour-blind glyph on dots */
-.dot .cb{ position:absolute; z-index:3; font-family:var(--font-d); font-weight:700; font-size:16px; line-height:1; color:#fff; left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none; letter-spacing:-.02em;
-  -webkit-text-stroke:.14em var(--line); paint-order:stroke fill;
-  text-shadow:0 .06em 0 var(--line), 0 -.06em 0 var(--line), .06em 0 0 var(--line), -.06em 0 0 var(--line); }
-/* colour-blind squares: the ✦ goes small at the top, the colour letter sits big below it */
-.dot.sq.cbm{ flex-direction:column; }
-.dot.sq.cbm .st{ position:absolute; top:6%; left:50%; transform:translateX(-50%) scale(.8); }
-.dot.sq.cbm .cb{ top:60%; }
+/* the outline is a ring of text-shadows OUTSIDE the letter: a centred text-stroke eats into
+   the glyph (and paint-order on HTML text isn't reliable on iOS), which made small letters mush */
+.dot .cb{ position:absolute; z-index:3; font-family:var(--font-d); font-weight:700; font-size:16px; line-height:1; color:#fff; left:50%; top:52%; transform:translate(-50%,-50%); pointer-events:none; letter-spacing:-.01em;
+  text-shadow:.075em 0 0 var(--line), -.075em 0 0 var(--line), 0 .075em 0 var(--line), 0 -.075em 0 var(--line),
+    .055em .055em 0 var(--line), -.055em .055em 0 var(--line), .055em -.055em 0 var(--line), -.055em -.055em 0 var(--line),
+    0 .11em 0 var(--line); }
+/* colour-blind squares: no ✦ - the colour letter sits centred and big */
 .dot.prism2 .cb{ top:66%; }   /* prism: the letter of the blend it wants, in the triangle's belly */
 </style>
 </head>
@@ -1914,8 +1914,9 @@ function renderDots(){
   var s=cs(), h="";
   function dot(col,r,c,shape,star){
     var sz=s*0.84, off=(s-sz)/2;
-    var g=CBGLYPH[col]||col, fs=Math.round(sz*(shape==="sq" ? 0.40 : 0.48)*(g.length>1 ? 0.78 : 1));   // scales with the board; "Br" a touch smaller
+    var g=CBGLYPH[col]||col, fs=Math.round(sz*(shape==="sq" ? 0.58 : 0.54)*(g.length>1 ? 0.76 : 1));   // scales with the board; "Br" a touch smaller
     var cb = cbOn ? '<span class="cb" style="font-size:'+fs+'px">'+g+'</span>' : '';
+    if(cbOn) star=false;   // colour-blind: the letter replaces the ✦ on squares
     return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st">✦</span>':'')+cb+'</div>';
   }
   ems.forEach(function(E){ if(E.lock!=null) return; h+=dot(E.col,E.r,E.c,"ci",false); });   // emitters are round… (prism rays draw with the prism)
@@ -1928,7 +1929,7 @@ function renderDots(){
         +'<path d="M50 8 L93 88 L7 88 Z" fill="'+HEX[T.col]+'" stroke="'+INK+'" stroke-width="11" stroke-linejoin="round"/>'
         +'<path d="M50 8 L7 88 L50 88" fill="none" stroke="'+HEX[comp[0]]+'" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>'
         +'<path d="M50 8 L93 88 L50 88" fill="none" stroke="'+HEX[comp[1]]+'" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>'
-        +'</svg>'+(cbOn ? '<span class="cb" style="font-size:'+Math.round(sz*0.36)+'px">'+(CBGLYPH[T.col]||T.col)+'</span>' : '')+'</div>';
+        +'</svg>'+(cbOn ? '<span class="cb" style="font-size:'+Math.round(sz*0.42)+'px">'+(CBGLYPH[T.col]||T.col)+'</span>' : '')+'</div>';
       return;
     }
     h+=dot(T.col,T.r,T.c,"sq",true);   // …objectives are square (gates are square too, so squares read as "goals")
@@ -2290,8 +2291,8 @@ function renderPaths(){
         });
         ctx.restore();
       }
-      if(cbOn){ var ty=G.dir? y-s*0.07 : cy+s*0.01;
-        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*0.055; ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.25:0.32)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(CBGLYPH[G.col]||G.col,cx,ty); ctx.fillText(CBGLYPH[G.col]||G.col,cx,ty); }
+      if(cbOn){ var ty=G.dir? y-s*0.09 : cy+s*0.02;
+        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*(G.dir?0.06:0.075); ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.31:0.42)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(CBGLYPH[G.col]||G.col,cx,ty); ctx.fillText(CBGLYPH[G.col]||G.col,cx,ty); }
       ctx.restore();
     });
   }
@@ -2328,9 +2329,9 @@ function renderPaths(){
       ctx.font="700 "+(s*0.30*pop)+"px 'Fredoka',sans-serif";
       ctx.globalAlpha = exact||over ? 1 : 0.8;
       ctx.fillText(""+K.n, cxk, cyk+s*0.012);
-      if(cbOn){ ctx.globalAlpha=1; ctx.font="700 "+(s*0.2)+"px 'Fredoka',sans-serif"; ctx.fillStyle="#fff";
-        ctx.strokeStyle=INK; ctx.lineWidth=s*0.045; ctx.lineJoin="round";
-        var kg=CBGLYPH[K.col]||K.col, ky=cyk+cw/2+s*0.075;
+      if(cbOn){ ctx.globalAlpha=1; ctx.font="700 "+(s*0.27)+"px 'Fredoka',sans-serif"; ctx.fillStyle="#fff";
+        ctx.strokeStyle=INK; ctx.lineWidth=s*0.06; ctx.lineJoin="round";
+        var kg=CBGLYPH[K.col]||K.col, ky=cyk+cw/2+s*0.10;
         ctx.strokeText(kg, cxk, ky); ctx.fillText(kg, cxk, ky); }
       ctx.restore();
     });
@@ -2338,8 +2339,9 @@ function renderPaths(){
   // 6b - colour-blind: label every mixing cell with the colour it makes
   if(cbOn && junctions.length){
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
-    ctx.font="700 "+(s*0.34)+"px 'Fredoka',sans-serif"; ctx.lineWidth=s*0.06; ctx.strokeStyle=INK; ctx.fillStyle="#fff";
-    junctions.forEach(function(J){ if(!J.cell) return; var g=CBGLYPH[J.sec]||J.sec, jx=J.cell[1]*s+s/2, jy=J.cell[0]*s+s/2+s*0.01;
+    ctx.lineWidth=s*0.075; ctx.strokeStyle=INK; ctx.fillStyle="#fff";
+    junctions.forEach(function(J){ if(!J.cell) return; var g=CBGLYPH[J.sec]||J.sec, jx=J.cell[1]*s+s/2, jy=J.cell[0]*s+s/2+s*0.02;
+      ctx.font="700 "+(s*(g.length>1?0.34:0.44))+"px 'Fredoka',sans-serif";
       ctx.strokeText(g,jx,jy); ctx.fillText(g,jx,jy); });
     ctx.restore();
   }
