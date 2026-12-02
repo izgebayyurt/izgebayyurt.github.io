@@ -180,13 +180,14 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 /* hub action buttons: full card width, generous tap targets */
 #ovPick .panel > .mk{ width:100%; max-width:280px; height:68px; flex:0 0 auto; margin:10px auto 0; padding:0 12px; font-size:18px; }
 /* the Huemeld Pro upsell: full-screen, extra-dark backdrop */
-#ovUp{ position:fixed; border-radius:0; background:rgba(10,7,16,.93); }
-#ovUp .panel{ max-width:320px; }
+#ovUp,#ovHint{ position:fixed; border-radius:0; background:rgba(10,7,16,.93); }
+#ovUp .panel,#ovHint .panel{ max-width:320px; }
+#ovHint .hintor{ margin-top:20px; }
 .updesc{ font-family:var(--font-d); font-weight:600; font-size:14px; color:var(--ink-soft); margin:4px 0 0; }
 .uplist{ list-style:none; padding:0; margin:10px 0 2px; font-family:var(--font-d); font-weight:600; font-size:14.5px; color:var(--ink); text-align:left; }
 .uplist li{ margin:9px 0; line-height:1.35; display:flex; align-items:center; gap:9px; }
 .uplist .upic{ display:inline-flex; color:var(--ink-soft); flex:0 0 auto; }
-#ovUp .mk{ width:100%; height:66px; padding:0 12px; }
+#ovUp .mk,#ovHint .mk{ width:100%; height:66px; padding:0 12px; }
 /* main menu: opaque full-screen home, other overlays (z10) stack above it */
 #ovMenu{ position:fixed; border-radius:0; background:var(--paper); z-index:30; }  /* above the game (helpfab is 20), below every other overlay (40) */
 .mminner{ display:flex; flex-direction:column; align-items:center; width:min(300px,86vw); }
@@ -329,6 +330,16 @@ body.menuopen .helpfab{ display:none; }
         <button class="mk" id="btnUpBuy">✦ Huemeld Pro · $2.99</button>
         <button class="mk" id="btnUpNoAds" style="background:#bfe3ff">Watch to unlock</button>
         <button class="mk" id="btnUpClose" style="background:var(--card);color:var(--ink)" data-t="Not now">Not now</button>
+      </div>
+    </div>
+    <div class="ov" id="ovHint">
+      <div class="panel">
+        <h2 id="hintTitle">Need a hint?</h2>
+        <p class="updesc" data-t="Watch a short video to get a hint">Watch a short video to get a hint</p>
+        <button class="mk" id="btnHintWatch" style="background:#bfe3ff">Watch video</button>
+        <p class="updesc hintor" data-t="Or upgrade to Huemeld Pro and get unlimited ad-free hints">Or upgrade to Huemeld Pro and get unlimited ad-free hints</p>
+        <button class="mk" id="btnHintPro">✦ Huemeld Pro · $2.99</button>
+        <button class="mk" id="btnHintClose" style="background:var(--card);color:var(--ink)" data-t="Not now">Not now</button>
       </div>
     </div>
     <div class="ov" id="ovSet">
@@ -495,6 +506,10 @@ var TR = {
   "Every pipe is already showing":"Tüm borular zaten gösteriliyor", /* 67 */
   "No hint for this puzzle":"Bu bulmaca için ipucu yok",            /* 68 */
   "Loading a video for your hint…":"İpucun için video yükleniyor…", /* 69 */
+  "Need a hint?":"İpucu mu lazım?",
+  "Watch a short video to get a hint":"İpucu almak için kısa bir video izle",
+  "Watch video":"Video izle",
+  "Or upgrade to Huemeld Pro and get unlimited ad-free hints":"Ya da Huemeld Pro'ya geç, reklamsız sınırsız ipucu al",
   "No hint yet - the video didn't finish":"Henüz ipucu yok - video bitmedi", /* 70 */
   "A pipe revealed - trace the dotted line":"Bir boru gösterildi - noktalı çizgiyi takip et", /* 71 */
   "Last pipe revealed - trace the dotted line":"Son boru gösterildi - noktalı çizgiyi takip et", /* 72 */
@@ -1013,6 +1028,7 @@ function sfxWin(){ [523.25,659.25,783.99,1046.5,1318.5].forEach(function(f,i){ s
 /* ---------- level state ---------- */
 var curLevelObj=null, ghostStrokes=[], hintOrder=null, hintN=0;   // rewarded-ad hints
 function applyLevel(L){
+  closeHintCard();   // a new board: a hint offer for the old one no longer applies
   if(demoing) stopDemo();   // navigating anywhere cancels a running ghost demo
   // reset revealed hints only when the LEVEL actually changes - a Reset reloads the
   // same object, so a hint the player watched an ad for survives the reset.
@@ -2694,7 +2710,7 @@ function updateProEntry(){
    the store's localized price (via __applyPrices) and survive a language switch. */
 function refreshProLabels(){
   var lbl=icn("spark",16)+" "+T("Huemeld Pro")+" · "+PRO_PRICE;
-  ["btnUpBuy","btnFull"].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=lbl; });
+  ["btnUpBuy","btnFull","btnHintPro"].forEach(function(id){ var el=document.getElementById(id); if(el) el.innerHTML=lbl; });
 }
 window.__applyPrices=function(p){ if(p && p.full){ PRO_PRICE=p.full; refreshProLabels(); } };
 var pendingUnlock=null;   // {pi,k} pack level or {off} past day: what the video's first key opens
@@ -2825,12 +2841,49 @@ document.getElementById("btnHint").addEventListener("click", function(){
   if(hintN>=hintOrder.length){ toast(T("Every pipe is already showing")); return; }
   var nb=nativeBridge();
   if(entNoAds() || !nb || !nb.rewarded){ grantHint(); return; }   // paid players + web: free hints
-  toast(T("Loading a video for your hint…"));
-  nb.rewarded(function(ok, why){
-    if(ok) grantHint();
-    else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
-    else if(why!=="busy") toast(T("No hint yet - the video didn't finish")); });
+  openHintCard();   // free app players: ASK first - never a surprise video
 });
+/* the hint card: "watch a short video to get a hint", or Huemeld Pro for unlimited
+   ad-free hints. Nothing plays until the player taps Watch. One video = one pipe,
+   so it asks again for every hint. */
+var ovHint=document.getElementById("ovHint"), hintLoading=false;
+function setHintWatchLabel(){ var w=document.getElementById("btnHintWatch");
+  w.disabled=hintLoading; w.innerHTML = hintLoading ? T("Loading a video…") : icn("play",16)+" "+T("Watch video"); }
+function openHintCard(){
+  document.getElementById("hintTitle").innerHTML=icn("bulb",21)+" "+T("Need a hint?");
+  var pr=document.getElementById("btnHintPro"), nb=nativeBridge();
+  pr.style.display = (nb && nb.buyFull) ? "" : "none";
+  document.querySelector("#ovHint .hintor").style.display = pr.style.display;
+  hintLoading=false; setHintWatchLabel();
+  ovHint.classList.add("show");
+}
+function closeHintCard(){ if(ovHint && !hintLoading) ovHint.classList.remove("show"); }
+document.getElementById("btnHintWatch").addEventListener("click", function(){
+  ensureAudio();
+  var nb=nativeBridge(); if(hintLoading || !nb || !nb.rewarded) return;
+  hintLoading=true; setHintWatchLabel();
+  nb.rewarded(function(ok, why){
+    if(why==="busy") return;   // one is already playing; its own result closes the card
+    hintLoading=false; setHintWatchLabel(); ovHint.classList.remove("show");
+    if(ok){ if(!solved) grantHint(); }
+    else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
+    else toast(T("No hint yet - the video didn't finish"));
+  });
+});
+document.getElementById("btnHintPro").addEventListener("click", function(){
+  ensureAudio();
+  var nb=nativeBridge();
+  if(!nb || !nb.buyFull){ toast(T("Available in the app")); return; }
+  nb.buyFull(function(ok){
+    if(!ok){ toast(T("Purchase not completed")); return; }
+    if(window.__applyEnt) window.__applyEnt({full:1});
+    ovHint.classList.remove("show"); updateProEntry();
+    toast(T("✦ Huemeld Pro unlocked - thank you!"));
+    if(!solved && !demoing) setTimeout(grantHint, 1600);   // the promised hint, right after the thank-you
+  });
+});
+document.getElementById("btnHintClose").addEventListener("click", closeHintCard);
+ovHint.addEventListener("click", function(e){ if(e.target===ovHint) closeHintCard(); });   // tap the backdrop
 
 /* ---------- settings ---------- */
 var ovSet=document.getElementById("ovSet");
