@@ -1,8 +1,9 @@
 /* Huemeld Flow service worker — offline + installable.
    NETWORK-FIRST for the app shell + level data (so updates always land, with the
    cache as the offline fallback); cache-first for static assets like icons. */
-var CACHE = "huemeld-v11";
-var CORE = ["flow2.html", "flow-data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
+var CACHE = "huemeld-v12";
+var CORE = ["flow2.html", "flow-data.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png",
+  "fonts/fredoka-500.woff2", "fonts/fredoka-600.woff2", "fonts/fredoka-700.woff2", "fonts/nunito-latin.woff2", "fonts/nunito-latin-ext.woff2"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

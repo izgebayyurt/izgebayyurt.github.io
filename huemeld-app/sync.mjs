@@ -32,4 +32,8 @@ copyFileSync(join(__dir, "native.js"), join(WWW, "native.js"));
 const MUSIC = join(WWW, "music");
 mkdirSync(MUSIC, { recursive: true });
 for (const f of readdirSync(join(SRC, "music"))) if (f.endsWith(".mp3")) copyFileSync(join(SRC, "music", f), join(MUSIC, f));
+// fonts (bundled: offline-safe, and the Fredoka build carries the Turkish letters)
+const FONTS = join(WWW, "fonts");
+mkdirSync(FONTS, { recursive: true });
+for (const f of readdirSync(join(SRC, "fonts"))) if (/\.(woff2|txt)$/.test(f)) copyFileSync(join(SRC, "fonts", f), join(FONTS, f));
 console.log("www/ built from ../huemeld");
