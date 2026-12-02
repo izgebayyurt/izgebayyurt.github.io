@@ -190,7 +190,9 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 /* the Huemeld Pro upsell: full-screen, extra-dark backdrop */
 #ovUp,#ovHint{ position:fixed; border-radius:0; background:rgba(10,7,16,.93); }
 #ovUp .panel,#ovHint .panel{ max-width:320px; }
-#ovHint .hintor{ margin-top:20px; }
+#ovHint .hintor{ margin-top:18px; }
+.hintskip{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:11px; font-family:var(--font-d); font-weight:600; font-size:13.5px; color:var(--ink-soft); cursor:pointer; user-select:none; -webkit-user-select:none; }
+.hintskip input{ width:18px; height:18px; margin:0; accent-color:#7fc3ff; cursor:pointer; }
 .updesc{ font-family:var(--font-d); font-weight:600; font-size:14px; color:var(--ink-soft); margin:4px 0 0; }
 .uplist{ list-style:none; padding:0; margin:10px 0 2px; font-family:var(--font-d); font-weight:600; font-size:14.5px; color:var(--ink); text-align:left; }
 .uplist li{ margin:9px 0; line-height:1.35; display:flex; align-items:center; gap:9px; }
@@ -345,6 +347,7 @@ body.menuopen .helpfab{ display:none; }
         <h2 id="hintTitle">Need a hint?</h2>
         <p class="updesc" data-t="Watch a short video to get a hint">Watch a short video to get a hint</p>
         <button class="mk" id="btnHintWatch" style="background:#bfe3ff">Watch video</button>
+        <label class="hintskip"><input type="checkbox" id="chkHintSkip"><span data-t="Don't ask again">Don't ask again</span></label>
         <p class="updesc hintor" data-t="Or upgrade to Huemeld Pro and get unlimited ad-free hints">Or upgrade to Huemeld Pro and get unlimited ad-free hints</p>
         <button class="mk" id="btnHintPro">✦ Huemeld Pro · $2.99</button>
         <button class="mk" id="btnHintClose" style="background:var(--card);color:var(--ink)" data-t="Not now">Not now</button>
@@ -359,6 +362,7 @@ body.menuopen .helpfab{ display:none; }
         <div class="setrow"><span data-t="Sound volume">Sound volume</span><input type="range" class="vol" id="volSlide" min="0" max="100" step="1" value="70" aria-label="Sound volume"></div>
         <div class="setrow"><span data-t="Music volume">Music volume</span><input type="range" class="vol" id="musicSlide" min="0" max="100" step="1" value="35" aria-label="Music volume"></div>
         <div class="setrow"><span data-t="Colour-blind labels">Colour-blind labels</span><button class="tgl" id="tglCB" aria-pressed="false"><i></i></button></div>
+        <div class="setrow" id="rowHintAsk" style="display:none"><span data-t="Ask before hint videos">Ask before hint videos</span><button class="tgl" id="tglHintAsk" aria-pressed="true"><i></i></button></div>
         <button class="mk" id="btnNoAds" style="display:none;background:#bfe3ff;margin-top:12px" data-t="Remove Ads · $2.99">Remove Ads · $2.99</button>
         <button class="mk" id="btnFull" style="display:none;background:#ffd15c;margin-top:6px">✦ Huemeld Pro · $2.99</button>
         <button class="mk" id="btnRestore" style="display:none;background:var(--card);color:var(--ink);margin-top:6px;font-size:13px" data-t="Restore Purchases">Restore Purchases</button>
@@ -515,6 +519,8 @@ var TR = {
   "No hint for this puzzle":"Bu bulmaca için ipucu yok",            /* 68 */
   "Loading a video for your hint…":"İpucun için video yükleniyor…", /* 69 */
   "Need a hint?":"İpucu mu lazım?",
+  "Don't ask again":"Bir daha sorma",
+  "Ask before hint videos":"İpucu videosundan önce sor",
   "Watch a short video to get a hint":"İpucu almak için kısa bir video izle",
   "Watch video":"Video izle",
   "Or upgrade to Huemeld Pro and get unlimited ad-free hints":"Ya da Huemeld Pro'ya geç, reklamsız sınırsız ipucu al",
@@ -2849,12 +2855,28 @@ document.getElementById("btnHint").addEventListener("click", function(){
   if(hintN>=hintOrder.length){ toast(T("Every pipe is already showing")); return; }
   var nb=nativeBridge();
   if(entNoAds() || !nb || !nb.rewarded){ grantHint(); return; }   // paid players + web: free hints
-  openHintCard();   // free app players: ASK first - never a surprise video
+  if(hintAsk()) openHintCard();   // free app players: ASK first - never a surprise video
+  else playHintVideo(false);       // ...unless they ticked "Don't ask again"
 });
 /* the hint card: "watch a short video to get a hint", or Huemeld Pro for unlimited
    ad-free hints. Nothing plays until the player taps Watch. One video = one pipe,
    so it asks again for every hint. */
 var ovHint=document.getElementById("ovHint"), hintLoading=false;
+/* "Don't ask again" (ticked on the card, saved only when the player then watches):
+   Hint plays the video straight away. Settings -> "Ask before hint videos" undoes it. */
+function hintAsk(){ return localStorage.getItem("hm_flow2_hintask")!=="0"; }
+function playHintVideo(fromCard){
+  var nb=nativeBridge(); if(hintLoading || !nb || !nb.rewarded) return;
+  hintLoading=true;
+  if(fromCard) setHintWatchLabel(); else toast(T("Loading a video for your hint…"));
+  nb.rewarded(function(ok, why){
+    if(why==="busy") return;   // one is already playing; its own result closes the card
+    hintLoading=false; setHintWatchLabel(); ovHint.classList.remove("show");
+    if(ok){ if(!solved) grantHint(); }
+    else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
+    else toast(T("No hint yet - the video didn't finish"));
+  });
+}
 function setHintWatchLabel(){ var w=document.getElementById("btnHintWatch");
   w.disabled=hintLoading; w.innerHTML = hintLoading ? T("Loading a video…") : icn("play",16)+" "+T("Watch video"); }
 function openHintCard(){
@@ -2863,20 +2885,15 @@ function openHintCard(){
   pr.style.display = (nb && nb.buyFull) ? "" : "none";
   document.querySelector("#ovHint .hintor").style.display = pr.style.display;
   hintLoading=false; setHintWatchLabel();
+  document.getElementById("chkHintSkip").checked=false;
   ovHint.classList.add("show");
 }
 function closeHintCard(){ if(ovHint && !hintLoading) ovHint.classList.remove("show"); }
 document.getElementById("btnHintWatch").addEventListener("click", function(){
   ensureAudio();
-  var nb=nativeBridge(); if(hintLoading || !nb || !nb.rewarded) return;
-  hintLoading=true; setHintWatchLabel();
-  nb.rewarded(function(ok, why){
-    if(why==="busy") return;   // one is already playing; its own result closes the card
-    hintLoading=false; setHintWatchLabel(); ovHint.classList.remove("show");
-    if(ok){ if(!solved) grantHint(); }
-    else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
-    else toast(T("No hint yet - the video didn't finish"));
-  });
+  if(hintLoading) return;
+  if(document.getElementById("chkHintSkip").checked) localStorage.setItem("hm_flow2_hintask", "0");
+  playHintVideo(true);
 });
 document.getElementById("btnHintPro").addEventListener("click", function(){
   ensureAudio();
@@ -2932,6 +2949,9 @@ var ovSet=document.getElementById("ovSet");
 function syncToggles(){ document.getElementById("tglSound").setAttribute("aria-pressed",soundOn?"true":"false");
   var tm=document.getElementById("tglMusic"); if(tm) tm.setAttribute("aria-pressed",musicOn?"true":"false");
   document.getElementById("tglCB").setAttribute("aria-pressed",cbOn?"true":"false");
+  var hn=nativeBridge(), hr=document.getElementById("rowHintAsk");   // only where hint videos exist
+  if(hr) hr.style.display = (hn && hn.rewarded && !entNoAds()) ? "" : "none";
+  var ha=document.getElementById("tglHintAsk"); if(ha) ha.setAttribute("aria-pressed", hintAsk()?"true":"false");
   document.getElementById("tglTheme").setAttribute("aria-pressed",theme==="dark"?"true":"false");
   var vs=document.getElementById("volSlide"); if(vs){ vs.value=Math.round(volume*100); vs.disabled=!soundOn; }
   var ms=document.getElementById("musicSlide"); if(ms){ ms.value=Math.round(musicVolume*100); ms.disabled=!musicOn; } }
@@ -2950,6 +2970,7 @@ document.getElementById("tglMusic").addEventListener("click", function(){ musicO
     // nudge the track audible while dragging even if it hadn't started yet
     if(musicOn && !demoing){ ensureAudio(); startMusic(); } });
 })();
+document.getElementById("tglHintAsk").addEventListener("click", function(){ localStorage.setItem("hm_flow2_hintask", hintAsk()?"0":"1"); syncToggles(); });
 document.getElementById("tglCB").addEventListener("click", function(){ cbOn=!cbOn; localStorage.setItem("hm_flow2_cb",cbOn?"1":"0"); syncToggles(); renderDots(); });
 /* "How to play" in the picker opens the same ? legend */
 document.getElementById("btnHow").addEventListener("click", function(){ ensureAudio(); ovPick.classList.remove("show"); document.getElementById("ovHelp").classList.add("show"); });
