@@ -996,7 +996,9 @@ function stopMusic(){ unloadMusic(); }
     try{ ms.setActionHandler(a, function(){}); }catch(e){} });
 }catch(e){} })();
 /* one soft voice: gentle attack, lowpass warmth, optional pitch glide, exponential release */
+var voiceTap=null;   // tools/shorts: logs each note (to render the video's sound offline) instead of playing it
 function voice(freq,dur,o){
+  if(voiceTap){ if(soundOn) voiceTap(freq,dur,o); return; }
   if(!actx || !soundOn) return; o=o||{};
   try{
     var t=actx.currentTime, osc=actx.createOscillator(), f=actx.createBiquadFilter(), g=actx.createGain();
@@ -3049,6 +3051,11 @@ if("serviceWorker" in navigator){ window.addEventListener("load", function(){ na
 /* debug hooks for automated testing */
 window.__flow={
   load:loadLevel,
+  // tools/shorts (the YouTube Shorts renderer): tap the synth, replay a note into another AudioContext
+  sound:{ tap:function(fn){ voiceTap=fn||null; }, ensure:ensureAudio, done:sfxDone,
+    voiceInto:function(ctx,out,f,d,o){ var a=actx,m=master,t=voiceTap; actx=ctx; master=out; voiceTap=null;
+      try{ voice(f,d,o); } finally{ actx=a; master=m; voiceTap=t; } } },
+  level:function(){ return curLevelObj; },
   tut:loadTutorial,
   count:LEVELS.length,
   state:function(){ return { li:li, n:N, solved:solved, coverage:coverage(), target:paintTarget(), walls:walls.length,
