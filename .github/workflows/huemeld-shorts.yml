@@ -29,6 +29,9 @@ concurrency:
 
 jobs:
   short:
+    # the daily schedule only runs once the repo variable SHORTS_ENABLED is "true"
+    # (set it after adding the YouTube secrets; set it to "false" to pause). Manual runs always work.
+    if: github.event_name != 'schedule' || vars.SHORTS_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
