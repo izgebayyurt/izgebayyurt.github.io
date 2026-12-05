@@ -367,6 +367,7 @@ body.menuopen .helpfab{ display:none; }
         <button class="mk" id="btnFull" style="display:none;background:#ffd15c;margin-top:6px">✦ Huemeld Pro · $2.99</button>
         <button class="mk" id="btnRestore" style="display:none;background:var(--card);color:var(--ink);margin-top:6px;font-size:13px" data-t="Restore Purchases">Restore Purchases</button>
         <button class="mk" id="btnPrivacy" style="display:none;background:var(--card);color:var(--ink);margin-top:6px;font-size:13px" data-t="Privacy choices">Privacy choices</button>
+        <button class="mk" id="btnRate" style="display:none;background:var(--card);color:var(--ink);margin-top:6px;font-size:13px" data-t="Rate Huemeld ★">Rate Huemeld ★</button>
         <p style="margin-top:10px"><a href="https://izgebayyurt.github.io/huemeld/privacy.html" target="_blank" rel="noopener" style="color:var(--sub);font-size:12px" data-t="Privacy Policy">Privacy Policy</a></p>
         <p style="margin-top:8px;font-size:11px;color:var(--sub);line-height:1.6"><span data-t="Music from">Music from</span> <a href="https://uppbeat.io" target="_blank" rel="noopener" style="color:var(--sub)">Uppbeat</a>, by lloom:<br>
         <a href="https://uppbeat.io/t/lloom/vashon" target="_blank" rel="noopener" style="color:var(--sub)">Vashon</a><br>
@@ -603,6 +604,7 @@ var TR = {
   "Purchases restored!":"Satın alımlar geri yüklendi!",
   "No purchases to restore":"Geri yüklenecek satın alım yok",
   "Privacy choices":"Gizlilik tercihleri",
+  "Rate Huemeld ★":"Huemeld'i değerlendir ★",
   "Privacy choices aren't needed in your region":"Bölgende gizlilik tercihi gerekmiyor",
   "Chapter {0} · {1}":"Bölüm {0} · {1}",                            /* 114 */
   // - win messages -
@@ -1871,6 +1873,7 @@ function checkWin(quiet){
   updateUndoUI(); updateHintUI();
   if(demoing) return;   // the ghost demo celebrates but earns nothing - no progress, no overlay
   solveCount++; localStorage.setItem("hm_flow2_solves",""+solveCount);
+  var askReview=reviewDue();
   var wn=document.getElementById("btnWinNext");
   document.querySelector("#ovWin h2").innerHTML=T("Solved!")+" "+icn("spark",20);
   var nextBtn = function(){ wn.innerHTML=T("Next")+" "+icn("arrowR",15); };
@@ -1906,7 +1909,7 @@ function checkWin(quiet){
     wn.style.display = li+1<LEVELS.length ? "" : "none"; nextBtn();
   }
   if(winTid) clearTimeout(winTid);
-  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")) ovWin.classList.add("show"); }, 1250);   // a reset or Home in the window cancels it
+  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")){ ovWin.classList.add("show"); if(askReview) askForReview(); } }, 1250);   // a reset or Home in the window cancels it
 }
 
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
@@ -2816,6 +2819,32 @@ document.getElementById("btnUndo").addEventListener("click", function(){ ensureA
    (no ads shown). See PUBLISHING.md. */
 function nativeBridge(){ return (typeof window!=="undefined" && window.HuemeldNative) ? window.HuemeldNative : null; }
 var solveCount=+(localStorage.getItem("hm_flow2_solves")||0);
+/* STORE REVIEW: the stores' own rating sheet (no custom "enjoying Huemeld?" gate - Apple
+   forbids those). Asked rarely, at a happy moment: on the win card of a level solved
+   WITHOUT a hint, once total solves reach 15, then 60, 150, then every 200 more; at
+   least 60 days apart and once per app session. A milestone missed (hint used, too
+   soon) carries over to the next clean solve. The stores cap it further on their side. */
+var REVIEW_STEPS=[15,60,150], REVIEW_GAP=60*864e5, reviewAskedNow=false;
+function reviewNext(){ var v=+(localStorage.getItem("hm_flow2_rvnext")||0); return v||REVIEW_STEPS[0]; }
+function reviewDue(){
+  var nb=nativeBridge();
+  if(!nb || !nb.review || reviewAskedNow || hintN>0) return false;
+  if(solveCount<reviewNext()) return false;
+  var last=+(localStorage.getItem("hm_flow2_rvask")||0);
+  return !last || Date.now()-last>=REVIEW_GAP;
+}
+function askForReview(){
+  var nb=nativeBridge();
+  setTimeout(function(){
+    if(!nb || !nb.review || !solved || !ovWin.classList.contains("show")) return;   // moved on already: try another time
+    if(!nb.review()) return;                                                          // e.g. a video just ended
+    reviewAskedNow=true;
+    localStorage.setItem("hm_flow2_rvask", ""+Date.now());
+    var nx=REVIEW_STEPS[0]; for(var i=0;i<REVIEW_STEPS.length && REVIEW_STEPS[i]<=solveCount;i++) nx=REVIEW_STEPS[i+1];
+    if(!nx) nx=solveCount+200;
+    localStorage.setItem("hm_flow2_rvnext", ""+nx);
+  }, 1200);
+}
 /* ADS: opt-in rewarded videos only, on iOS and Android alike - a hint, or 8 keys.
    No interstitials anywhere (retired for good: they push players to airplane mode
    instead of to Huemeld Pro). */
@@ -2939,6 +2968,11 @@ var ovSet=document.getElementById("ovSet");
   if(n && n.restore) rs.style.display="";
   var pv=document.getElementById("btnPrivacy");
   if(n && n.privacyChoices) pv.style.display="";
+  // "Rate Huemeld": the store's write-a-review page, opened like the Privacy Policy link (outside the app)
+  var rt=document.getElementById("btnRate");
+  if(n && n.rateUrl && n.rateUrl()) rt.style.display="";
+  rt.addEventListener("click", function(){ var nb=nativeBridge(), u=nb && nb.rateUrl && nb.rateUrl(); if(!u) return;
+    var a=document.createElement("a"); a.href=u; a.target="_blank"; a.rel="noopener"; document.body.appendChild(a); a.click(); a.remove(); });
   pv.addEventListener("click", function(){ var nb=nativeBridge(); if(!nb||!nb.privacyChoices) return;
     nb.privacyChoices(function(shown){ if(!shown) toast(T("Privacy choices aren't needed in your region")); }); });
   rm.addEventListener("click", function(){ var nb=nativeBridge(); if(!nb||!nb.buyRemoveAds){ toast(T("Available in the app")); return; }
@@ -3025,6 +3059,7 @@ window.__flow={
   winFx:function(){ playWinCascade(); },
   fx:function(){ return {rejects:rejects.length, blooms:blooms.length, sweeps:sweeps.length, confetti:confetti.length}; },
   render:function(){ renderPaths(); },
+  reviewState:function(){ return {solves:solveCount, next:reviewNext(), last:+(localStorage.getItem("hm_flow2_rvask")||0), askedNow:reviewAskedNow}; },
   hints:function(){ return {shown:ghostStrokes.length, order:(hintOrder?hintOrder.length:null), has:!!levelSol()}; },
   mode:function(){ return mode; },
   daily:loadDaily,

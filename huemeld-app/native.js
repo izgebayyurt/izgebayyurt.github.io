@@ -24,6 +24,11 @@ var USE_TEST_ADS = false;                                       // RELEASE: real
 var PRODUCT_NOADS = "huemeld_no_ads";                          // non-consumable / one-time product ID
 var PRODUCT_FULL = "huemeld_pro";                              // non-consumable / one-time product ID
 var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat entitlement ids
+// ---- store review page (Settings → "Rate Huemeld") ----
+// iOS: the app's numeric Apple ID — App Store Connect → your app → App Information → Apple ID.
+// Until it's filled in, the Rate button stays hidden on iOS (the automatic review sheet still works).
+var IOS_APP_ID = "NNNNNNNNNN";
+var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
 
 (function () {
   var cap = window.Capacitor;
@@ -31,7 +36,8 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
   var isAndroid = cap.getPlatform && cap.getPlatform() === "android";
   var RC_API_KEY = isAndroid ? RC_ANDROID_API_KEY : RC_IOS_API_KEY;
   var P = cap.Plugins || {};
-  var AdMob = P.AdMob, Purchases = P.Purchases, Haptics = P.Haptics;
+  var AdMob = P.AdMob, Purchases = P.Purchases, Haptics = P.Haptics, InAppReview = P.InAppReview;
+  var lastAdEnd = 0;   // when the last rewarded video closed (no review sheet right after an ad)
   var rewardUnit = USE_TEST_ADS ? (isAndroid ? AND_TEST_REWARDED : IOS_TEST_REWARDED) : (isAndroid ? ANDROID_REWARDED_ID : IOS_REWARDED_ID);
   // Android IDs still placeholders? Then keep ads + purchases OFF on that platform
   // (fail cleanly as "unavailable") instead of firing broken requests at AdMob/RevenueCat.
@@ -44,7 +50,7 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
   var rewardLoading = null, rewardShowing = false;
   // hold the game's audio while a full-screen ad plays (focus/pageshow can't restart it)
   function audioOff() { if (window.__audioHold) window.__audioHold("ad", true); else if (window.__suspendAudio) window.__suspendAudio(); }
-  function audioOn() { if (window.__audioHold) window.__audioHold("ad", false); else if (window.__resumeAudio) window.__resumeAudio(); }
+  function audioOn() { lastAdEnd = Date.now(); if (window.__audioHold) window.__audioHold("ad", false); else if (window.__resumeAudio) window.__resumeAudio(); }
 
   /* ---- rewarded video: the player watches one to reveal a hint pipe ----
      Reward is confirmed by the onRewardedVideoAdReward event (fired only if the
@@ -181,6 +187,21 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
         else if (kind === "medium") Haptics.impact({ style: "MEDIUM" });
         else Haptics.impact({ style: "LIGHT" });
       } catch (e) {}
+    },
+    /* the store's own review sheet (StoreKit / Play In-App Review). The stores decide
+       whether it really shows (Apple: at most 3 times a year) and never say, so this
+       only ever asks. Skipped within a minute of a video. true = asked. */
+    review: function () {
+      if (!InAppReview || !InAppReview.requestReview) return false;
+      if (Date.now() - lastAdEnd < 60000) return false;
+      try { InAppReview.requestReview().catch(function () {}); } catch (e) { return false; }
+      return true;
+    },
+    // the store page to write a review on (Settings → "Rate Huemeld"); null = not set up yet
+    rateUrl: function () {
+      if (isAndroid) return "https://play.google.com/store/apps/details?id=" + ANDROID_PACKAGE;
+      if (PLACEHOLDER.test(IOS_APP_ID)) return null;
+      return "https://apps.apple.com/app/id" + IOS_APP_ID + "?action=write-review";
     },
     buyRemoveAds: function (cb) { buy(PRODUCT_NOADS, "noads", cb); },
     buyFull: function (cb) { buy(PRODUCT_FULL, "full", cb); },
