@@ -70,10 +70,11 @@ In GitHub: this repo → **Settings → Secrets and variables → Actions**.
 | `YT_CLIENT_SECRET` | the Client secret from step 3 |
 | `YT_REFRESH_TOKEN` | the token from step 4 |
 
-Optional: on the **Variables** tab of the same page:
+Then, on the **Variables** tab of the same page:
 
 | Variable | Default | What it does |
 |---|---|---|
+| `SHORTS_ENABLED` | *(unset)* | **Set it to `true` to switch the daily schedule on.** Until then only manual runs happen. |
 | `YT_DELAY_HOURS` | `3` | The review window before a video goes public (`0` = post at once). |
 | `YT_PRIVACY` | `public` | Set `unlisted` or `private` for a trial period. |
 | `SHORTS_CTA` | `Free on the App Store` | The end-card and description line. Change it to e.g. "Free on iPhone & Android" once Play is live. |
@@ -94,10 +95,10 @@ YouTube keeps every API upload **private** until the Cloud project passes a free
    title, description and tags.
 3. Run it again with **Upload on**, and check YouTube Studio.
 
-After that, the daily schedule (13:41 UTC) takes over. To change the time, edit the `cron` line in the workflow file.
+After that, set `SHORTS_ENABLED` to `true` (step 5) and the daily schedule (13:41 UTC) takes over. To change the time, edit the `cron` line in the workflow file.
 
 ## Day to day
-- **Pause it:** Actions → Huemeld Shorts → ⋯ → **Disable workflow**. Enable it again to resume.
+- **Pause it:** set the `SHORTS_ENABLED` variable to `false`, or Actions → Huemeld Shorts → ⋯ → **Disable workflow**.
 - **A run failed:** GitHub emails you, and the run log says why.
   - `invalid_grant` means the refresh token died (consent screen still in Testing, or access was revoked).
     Redo step 4 and update the secret.
