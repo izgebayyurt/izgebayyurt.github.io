@@ -20,36 +20,37 @@ export const FORMATS = ["howto", "mechanic", "solve", "daily"];
 
 // [pack index in HUEMELD_FLOW.packs, id, on-screen hook, sub-line] - pack order: brown arrows ice portals bridges prisms tally mix
 const MECHS = [
-  [0, "brown", "Mix all three colours → brown 🤎", "Primary + secondary = brown"],
-  [1, "arrows", "Arrows only go one way ➡️", "Ride them straight, the way they point"],
-  [2, "ice", "Lines can't turn on ice 🧊", "Frozen cells: straight through only"],
-  [3, "portals", "Portals teleport your line 🌀", "In one spiral, out of its twin"],
-  [4, "bridges", "Lines can cross on a bridge 🌉", "One goes over, one goes under"],
-  [5, "prisms", "Prisms split colours apart 🔺", "Feed it a blend, get two primaries"],
-  [6, "tally", "Every number must be exact 🔢", "Count its colour in the 3×3 around it"],
+  [0, "brown", "Mix all three colors to make brown", "Primary + secondary = brown"],
+  [1, "arrows", "Arrows only go one way", "Ride them straight, the way they point"],
+  [2, "ice", "Lines can't turn on ice", "Frozen cells: straight through only"],
+  [3, "portals", "Portals teleport your line", "In one spiral, out of its twin"],
+  [4, "bridges", "Lines can cross on a bridge", "One goes over, the other under"],
+  [5, "prisms", "Prisms split colors apart", "Feed it a blend, get two primaries"],
+  [6, "tally", "Every number must be exact", "Count its color in the 3×3 around it"],
 ];
 
+// on-screen text: US spelling, no emoji (the game's own ✦ is fine)
 const HOOKS = {
-  howto: ["How to play Huemeld 🎨", "Learn it in 20 seconds 🎨", "Colours mix when lines meet 🎨", "A calm little colour puzzle 🎨"],
-  solve: ["Can you solve this? 🤔", "Try it before the answer 👀", "Looks easy… is it? 🤔",
-          "Only puzzle brains get this 🧠", "Rate this puzzle 1–10 🎨", "Pause and try it first ✋"],
+  howto: ["How to play Huemeld", "Learn it in 20 seconds", "Colors mix when lines meet", "A calm little color puzzle"],
+  solve: ["Can you solve this?", "Try it before the answer", "Looks easy... is it?",
+          "Only puzzle brains get this", "Rate this puzzle from 1 to 10", "Pause and try it first"],
 };
-const RULES = "Mix colours · light every ✦ square · fill the board";
+const RULES = "Mix colors · light every ✦ square · fill the board";
 
 const TITLES = {
-  howto: ["How to play this colour puzzle 🎨", "Red + Blue = ? 🟣 A colour-mixing puzzle", "Learn this puzzle in 20 seconds 🧠",
-          "Mix colours to solve it 🎨", "A relaxing colour-mixing puzzle 🎨"],
-  solve: ["Can you solve this colour puzzle? 🎨", "This puzzle looks easy… 🤔", "Satisfying colour-mixing solve 🎨",
-          "Level {lv}: can you beat it? 🧠", "Mix the colours, fill the board 🎨", "Pause and try this one first 👀",
-          "Would you get this one? 🤔"],
-  mechanic: ["This puzzle has a twist: {mech} 🤯", "{mech} change everything 🤯", "A colour puzzle with {mech} 🎨",
-             "Can you solve it with {mech}? 🧠"],
-  daily: ["Today's daily puzzle – can you finish it? 📅", "Daily puzzle for {date} 📅 your turn", "Finish today's puzzle 🧩"],
+  howto: ["How to play this color puzzle", "Red + Blue = ? A color-mixing puzzle", "Learn this puzzle in 20 seconds",
+          "Mix colors to solve it", "A relaxing color-mixing puzzle"],
+  solve: ["Can you solve this color puzzle?", "This puzzle looks easy...", "A satisfying color-mixing solve",
+          "Level {lv}: can you beat it?", "Mix the colors, fill the board", "Pause and try this one first",
+          "Would you get this one?"],
+  mechanic: ["This puzzle has a twist: {mech}", "A color puzzle with {mech}", "Can you solve it with {mech}?",
+             "{mech}: a new rule for a color puzzle"],
+  daily: ["Today's daily puzzle: can you finish it?", "Daily puzzle for {date}: your turn", "Finish today's puzzle"],
 };
 const ALWAYS_TAGS = ["#shorts", "#puzzle", "#Huemeld"];
 const TAG_POOL = ["#puzzlegame", "#brainteaser", "#logicpuzzle", "#satisfying", "#colormixing", "#mobilegame",
                   "#indiegame", "#iphonegames", "#braingames", "#puzzles", "#oddlysatisfying", "#gaming"];
-const KEYWORDS = ["Huemeld", "puzzle game", "colour puzzle", "color mixing", "logic puzzle", "brain teaser",
+const KEYWORDS = ["Huemeld", "puzzle game", "color puzzle", "color mixing", "logic puzzle", "brain teaser",
                   "satisfying", "mobile game", "indie game", "pipe puzzle", "iPhone game", "daily puzzle"];
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -75,7 +76,7 @@ export function planFor(dateStr, data, force = {}) {
     const i = force.level != null ? force.level : 3 + ((round * 7) % 17);
     plan.levels = [{ kind: "campaign", i }];
     plan.hook = pick(HOOKS.howto, round);
-    plan.sub = "Huemeld · a colour-mixing puzzle";
+    plan.sub = "Huemeld · a color-mixing puzzle";
     plan.teach = true;
   } else if (format === "solve") {
     // campaign levels 20-99: still approachable, a bit more to chew on (stride 33 is coprime with 80)
@@ -90,12 +91,13 @@ export function planFor(dateStr, data, force = {}) {
     const k = (Math.floor(round / MECHS.length) * 3) % 10;          // the pack's gentle openers
     plan.levels = [{ kind: "pack", p: M[0], k }];
     mech = data.packs[M[0]].name;
+    plan.mech = M[1];
     plan.hook = M[2]; plan.sub = M[3];
     plan.teach = true;
   } else {
     plan.levels = [{ kind: "daily" }];
     plan.hook = `Today's daily puzzle · ${date}`;
-    plan.sub = "Can you finish it? 🧩";
+    plan.sub = "Can you finish it?";
     plan.teaser = true;                                   // never spoil the answer: stop part-way
   }
 
@@ -105,15 +107,15 @@ export function planFor(dateStr, data, force = {}) {
   const extra = [0, 1, 2, 3].map((j) => pick(TAG_POOL, day * 5 + j * 3));
   const tags = [...ALWAYS_TAGS, ...new Set(extra)];
   const lines = {
-    howto: "How to play Huemeld: drag a line out of a circle. Lines mix where they meet (red + blue = purple). Light every ✦ square with its colour and fill the board.",
-    solve: "Drag lines out of the circles, mix colours to light every ✦ square, and fill the board.",
-    mechanic: `A colour-mixing puzzle with a twist: ${mech}.`,
-    daily: `The Huemeld daily puzzle for ${date}. A new one every day – can you finish it?`,
+    howto: "How to play Huemeld: drag a line out of a circle. Lines mix where they meet (red + blue = purple). Light every ✦ square with its color and fill the board.",
+    solve: "Drag lines out of the circles, mix colors to light every ✦ square, and fill the board.",
+    mechanic: `A color-mixing puzzle with a twist: ${mech}.`,
+    daily: `The Huemeld daily puzzle for ${date}. A new one every day. Can you finish it?`,
   };
   plan.description = [
     lines[format],
     "",
-    `🎨 Huemeld – a colour-mixing pipe puzzle. ${CTA}: search "Huemeld".`,
+    `Huemeld is a color-mixing pipe puzzle. ${CTA}: search "Huemeld".`,
     SITE,
     "",
     tags.join(" "),
