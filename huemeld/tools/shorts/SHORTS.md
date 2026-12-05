@@ -6,16 +6,20 @@ on your computer, and nothing needs Claude once it's set up.
 
 **What it posts.** The format rotates daily, so the channel doesn't look mass-produced.
 Every format plays **slowly** on easy-to-medium boards, with captions that explain each move
-as it happens. The captions are read from the game's live state, for example "Drag a line out
-of a circle 👆", "🔴 Red + 🔵 Blue = 🟣 Purple!" and "🟣 Purple square: lit ✅", so someone who
-has never seen the game can follow along.
+as it happens, so someone who has never seen the game can follow along:
+- **Captions** are read from the game's live state, for example "Drag a line out of a circle",
+  "Bring Yellow into the Blue line", "Yellow + Blue = Green" and "Green square lit".
+  Color names are written in their own color.
+- **On-screen text** uses US spelling and no emoji.
+- **Line order:** each mix is finished before the next line starts (a line, then the line that mixes
+  into it). A circle that forks is called out.
 
 | Format | What happens |
 |---|---|
 | **howto** | "How to play": an easy 5×5 board, every rule explained (gates too, when the board has one). |
-| **mechanic** | One pack twist (ice, portals, prisms, bridges, arrows, numbers, brown) on an early pack level. |
+| **mechanic** | One pack twist (ice, portals, prisms, bridges, arrows, numbers, brown) on an early pack level, with the game's own tile as the hook's icon. **Arrows and ice** first show the wrong move: the line turns on the tile, "No, that doesn't work: Yellow must exit the way the arrow points", it backs up, then the right solve. |
 | **solve** | "Can you solve this?" A medium campaign level, a 3-2-1 pause to try it, then the narrated solve. |
-| **daily** | Today's Daily Puzzle, started but **not** finished: "finish it in the app". No spoilers. |
+| **daily** | Today's Daily Puzzle: shows a real mix (through a gate when there is one), then stops before the end, either part-way or with one square left dark ("Almost..."). It always ends on "finish it in the app". |
 
 - Every video is 1080×1920, 30 fps, about 15–35 s long.
 - It has the game's own sound effects and no music, so there are no copyright claims.
@@ -112,6 +116,12 @@ After that, set `SHORTS_ENABLED` to `true` (step 5) and the daily schedule (13:4
 
 ## How it works (for future changes)
 - **`plan.mjs`**: the date picks the format, the level(s) and the text; edit the lists here to change titles and hashtags.
+- **`story.mjs`**: turns a stored solution into a watchable story:
+  - `orderStrokes`: mix-by-mix order.
+  - `describe`: which line mixes into which, and forks.
+  - `findMistake`: the arrow/ice wrong turn.
+  - `teaserCut`: where the daily teaser stops.
+  - `twistCell`: the tile used as the mechanic's icon.
 - **`render-short.mjs`**: plays the real game (`huemeld/flow2.html`) in headless Chromium on a paused fake clock.
   - **Pace:** set by the per-format `speed` (cells per second) and the caption hold times in `playNarrated`.
   - **Video:** each frame steps the clock 1/30 s, pins CSS animations to it and takes a screenshot, then ffmpeg encodes H.264.

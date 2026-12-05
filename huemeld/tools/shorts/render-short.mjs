@@ -20,6 +20,7 @@ import { spawn } from "child_process";
 import { createRequire } from "module";
 import { fileURLToPath } from "url";
 import { planFor, CTA } from "./plan.mjs";
+import { orderStrokes, describe, findMistake, teaserCut, twistCell } from "./story.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, "../../..");
@@ -78,6 +79,11 @@ function pageKit() {
     #shHook i { display:inline-block; margin-top:10px; font-style:normal; font-size:15.5px; font-weight:700; opacity:.9;
       font-family:var(--font-u); padding:5px 12px; border-radius:99px; background:var(--card); border:2px solid var(--line); }
     #shHook i.cd { background:#ffd15c; color:#2c2733; opacity:1; font-size:17px; }
+    #shHook .c { -webkit-text-stroke:.17em var(--line); paint-order:stroke fill; }
+    :root[data-theme="light"] #shHook .c { -webkit-text-stroke-width:.1em; }
+    #shHook i.no { background:#ef4a5a; color:#fff; opacity:1; font-size:16px; }
+    #shHook img.ti { height:1.25em; width:1.25em; vertical-align:-.28em; margin-right:.3em; border-radius:.2em; }
+    #shHook b { gap:0 .25em; flex-wrap:wrap; }
     #shHook.pop b { animation: shpop .35s cubic-bezier(.3,1.6,.5,1); }
     @keyframes shpop { from { transform:scale(.6); opacity:0; } to { transform:scale(1); opacity:1; } }
     #shFinger { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border-radius:50%;
@@ -100,12 +106,12 @@ function pageKit() {
   const L = ["#ef4a5a", "#f2913d", "#f6c445", "#57c268", "#3d8ee8", "#8f5bd8", "#e85fa8"];
   ov.innerHTML = `<div id="shHook"><b></b><i></i></div><div id="shFinger"></div>
     <div id="shEnd"><div class="lead"></div><div class="logo">${"Huemeld".split("").map((c, i) => `<span style="color:${L[i]}">${c}</span>`).join("")}</div>
-    <div class="tag">The colour-mixing puzzle</div><div class="cta"></div><div class="srch">Search “Huemeld”</div></div>`;
+    <div class="tag">The color-mixing puzzle</div><div class="cta"></div><div class="srch">Search “Huemeld”</div></div>`;
   document.body.appendChild(ov);
   S.hook = (big, small, cls) => {
     const h = document.getElementById("shHook");
-    if (big != null) { h.querySelector("b").textContent = big; h.classList.remove("pop"); void h.offsetWidth; h.classList.add("pop"); }
-    const i = h.querySelector("i"); i.textContent = small || ""; i.style.display = small ? "" : "none"; i.className = cls || "";
+    if (big != null) { h.querySelector("b").innerHTML = `<span>${big}</span>`; h.classList.remove("pop"); void h.offsetWidth; h.classList.add("pop"); }
+    const i = h.querySelector("i"); i.innerHTML = small || ""; i.style.display = small ? "" : "none"; i.className = cls || "";
   };
   S.finger = (x, y, down) => { const f = document.getElementById("shFinger"); if (x == null) { f.style.display = "none"; return; }
     f.style.display = "block"; f.style.left = x + "px"; f.style.top = y + "px"; f.classList.toggle("down", !!down); };
@@ -215,14 +221,17 @@ async function main() {
     const sx = fx == null ? x + 60 : fx, sy = fy == null ? y + 140 : fy, n = Math.max(1, Math.round((ms / 1000) * FPS));
     await frame(n, async (k) => { const t = ease((k + 1) / n); fx = sx + (x - sx) * t; fy = sy + (y - sy) * t; await ev(([x, y]) => window.__shorts.finger(x, y, false), [fx, fy]); });
   }
-  // draw strokes along the solution: `speed` cells per second
-  async function drawStrokes(strokes, speed) {
-    for (const cells of strokes) {
-      const pts = []; for (const [r, c] of cells) pts.push(await center(r, c));
+  // drag the finger along `cells` at `speed` cells per second. down=false: it's already
+  // pressed at cells[0] (continuing a drag); up=false: keep holding at the end.
+  async function dragPath(cells, speed, { down = true, up = true } = {}) {
+    const pts = []; for (const [r, c] of cells) pts.push(await center(r, c));
+    if (down) {
       await moveFinger(pts[0].x, pts[0].y, 450);
       await ev(([x, y]) => { window.__shorts.finger(x, y, true); window.__shorts.ptr("pointerdown", x, y); }, [pts[0].x, pts[0].y]);
       await frame(secs(0.25));
-      const total = (pts.length - 1) / speed, n = Math.max(1, Math.round(total * FPS));
+    }
+    if (pts.length > 1) {
+      const n = Math.max(1, Math.round(((pts.length - 1) / speed) * FPS));
       await frame(n, async (k) => {
         const u = ((k + 1) / n) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u));
         // a portal hop (next cell not a neighbour): jump across instead of sliding over other cells
@@ -231,6 +240,8 @@ async function main() {
         fx = pts[i].x + (pts[i + 1].x - pts[i].x) * t; fy = pts[i].y + (pts[i + 1].y - pts[i].y) * t;
         await ev(([x, y]) => { window.__shorts.finger(x, y, true); window.__shorts.ptr("pointermove", x, y); }, [fx, fy]);
       });
+    }
+    if (up) {
       await ev(([x, y]) => { window.__shorts.ptr("pointerup", x, y); window.__shorts.finger(x, y, false); }, [fx, fy]);
       await frame(secs(0.3));
     }
@@ -240,35 +251,74 @@ async function main() {
     await ev(([lead, cta]) => { window.__shorts.finger(null); window.__shorts.end(lead, cta); window.__flow.sound.done(); }, [lead, CTA]);
     await frame(secs(3.2));
   }
+  // a picture of one board tile, as the game draws it (for captions: "this tile")
+  async function tileImg(rc) {
+    if (!rc) return "";
+    const a = await center(rc[0], rc[1]), b = await center(rc[0], rc[1] + 1 < 99 ? rc[1] + 1 : rc[1]);
+    const cs = Math.abs(b.x - a.x) || 40;
+    const png = await page.screenshot({ type: "png", clip: { x: a.x - cs / 2, y: a.y - cs / 2, width: cs, height: cs } });
+    return `<img class="ti" src="data:image/png;base64,${png.toString("base64")}">`;
+  }
 
   /* ---- narration: captions read from the game's own state after every line ---- */
-  const NAME = { R: "🔴 Red", Y: "🟡 Yellow", B: "🔵 Blue", O: "🟠 Orange", G: "🟢 Green", P: "🟣 Purple", N: "🟤 Brown" };
+  const HEX = { R: "#ef4a5a", Y: "#f6c445", B: "#3d8bdf", O: "#f2913d", G: "#57c268", P: "#9b62d6", N: "#a8703f" };
+  const NAMES = { R: "Red", Y: "Yellow", B: "Blue", O: "Orange", G: "Green", P: "Purple", N: "Brown" };
+  const C = (x) => (x && NAMES[x] ? `<span class="c" style="color:${HEX[x]}">${NAMES[x]}</span>` : "");
   const MIX = { O: "RY", G: "YB", P: "RB" };
-  const RULES = "Mix colours · light every ✦ square · fill the board";
+  const RULES = "Mix colors · light every ✦ square · fill the board";
   const snap = () => ev(() => { const s = window.__flow.state(); return { j: s.junctions.map((j) => j.sec), t: s.tgts.map((t) => (t.done ? t.col : "")) }; });
   const say = async (big, small, hold, cls) => { await ev(([b, s, c]) => window.__shorts.hook(b, s, c), [big, small, cls || ""]); if (hold) await frame(secs(hold)); };
   const count = (a) => a.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
-  async function playNarrated(sol, speed, { gates } = {}) {
-    if (gates) await say("Outlined squares are gates 🚪", "Only their own colour can pass through", 2.4);
+
+  // before a line: what this line is for
+  async function intro(d, q) {
+    if (q === 0) return say("Drag a line out of a circle", RULES, 1.5);
+    if (d.into != null && d.color && d.intoColor) return say(`Bring ${C(d.color)} into the ${C(d.intoColor)} line`, "Lines mix where they meet", 1.6);
+    if (d.fork && d.color) return say(`This ${C(d.color)} circle can fork`, "Draw a second line out of it", 1.6);
+    if (d.color) return say(`Now a ${C(d.color)} line`, RULES, 1.1);
+    return say("Next line", RULES, 0.8);
+  }
+  // after a line: what just happened on the board
+  async function outro(prev) {
+    const now = await snap(), pj = count(prev.j);
+    const blends = Object.entries(count(now.j)).filter(([k, v]) => v > (pj[k] || 0)).map(([k]) => k);
+    const lit = [...new Set(now.t.filter((c, k) => c && !prev.t[k]))];
+    for (const X of blends) {
+      await say(MIX[X] ? `${C(MIX[X][0])} + ${C(MIX[X][1])} = ${C(X)}` : `All three colors make ${C("N")}`, "Lines mix where they meet", 2.1);
+      stills.add(frames - secs(1));
+    }
+    for (const X of lit) await say(`${C(X)} square lit`, "Each ✦ square needs its own color", 1.5);
+    if (!blends.length && !lit.length) await frame(secs(0.4));
+    return now;
+  }
+  // the arrow / ice lesson: reach the tile, turn the wrong way, explain, back up to the circle
+  async function mistakeDemo(L, d, mk) {
+    const cells = d[mk.pos].cells, col = d[mk.pos].color;
+    await say(mk.kind === "arrow" ? "What if the line turns here?" : "What if the line turns on the ice?", RULES, 1.2);
+    const lead = Math.max(0, mk.m - 2);                       // quick approach, then slow near the tile
+    if (lead > 0) { await dragPath(cells.slice(0, lead + 1), 4.5, { up: false }); await dragPath([...cells.slice(lead, mk.m + 1), mk.wrong], 2.6, { down: false, up: false }); }
+    else await dragPath([...cells.slice(0, mk.m + 1), mk.wrong], 2.6, { up: false });
+    await frame(secs(0.5));
+    if (mk.kind === "arrow")
+      await say("No, that doesn't work", `${col ? C(col) + " must" : "The line must"} exit the way the arrow points`, 2.8, "no");
+    else await say("No, that doesn't work", "Lines can't turn on ice, they go straight across", 2.8, "no");
+    await dragPath([mk.wrong, ...cells.slice(0, mk.m + 1).reverse()], 6, { down: false });   // back up to the circle
+    await say("Let's do it the right way", RULES, 1.2);
+  }
+  async function playNarrated(L, sol, speed, { gates, mistake, upto, cutLast } = {}) {
+    const order = orderStrokes(sol), d = describe(L, sol, order);
+    if (gates) {
+      const g = (L.gates || []).find((g) => !g[3]);
+      await say(`${await tileImg(g && [g[1], g[2]])}Outlined squares are gates`, "Only their own color can pass through", 2.4);
+    }
+    if (mistake) { const mk = findMistake(L, sol, order); if (mk) await mistakeDemo(L, d, mk); }
     let prev = await snap();
-    for (let i = 0; i < sol.length; i++) {
-      const last = i === sol.length - 1;
-      if (i === 0) await say("Drag a line out of a circle 👆", RULES, 1.5);
-      else if (i === 1) await say("Now bring in another colour…", RULES, 1.1);
-      else if (last) await say("Last line: fill the board", RULES, 0.9);
-      else await say("Next line…", RULES, 0.5);
-      await drawStrokes([sol[i]], speed);
-      const now = await snap();
-      const pj = count(prev.j);
-      const blends = Object.entries(count(now.j)).filter(([k, v]) => v > (pj[k] || 0)).map(([k]) => k);
-      const lit = [...new Set(now.t.filter((c, k) => c && !prev.t[k]))];
-      for (const X of blends) {
-        await say(MIX[X] ? `${NAME[MIX[X][0]]} + ${NAME[MIX[X][1]]} = ${NAME[X]}!` : `All three colours make ${NAME.N}!`, "Lines mix where they meet", 2.1);
-        stills.add(frames - secs(1));
-      }
-      for (const X of lit) await say(`${NAME[X]} square: lit ✅`, "Each ✦ square needs its own colour", 1.5);
-      if (!blends.length && !lit.length) await frame(secs(0.4));
-      prev = now;
+    const n = upto == null ? d.length : upto;
+    for (let q = 0; q < n; q++) {
+      await intro(d[q], q);
+      const cells = cutLast && q === n - 1 ? d[q].cells.slice(0, -1) : d[q].cells;
+      await dragPath(cells, speed);
+      prev = await outro(prev);
     }
   }
 
@@ -277,27 +327,30 @@ async function main() {
   const L0 = plan.levels[0];
   const sol = await load(L0);
   if (!sol) throw new Error("level has no stored solution");
-  const lvData = await ev(() => { const L = window.__flow.level(); return { gates: (L.gates || []).length }; });
+  const L = await ev(() => JSON.parse(JSON.stringify(window.__flow.level())));
   const speed = { howto: 3.4, mechanic: 3.8, solve: 4.2, daily: 3.8 }[plan.format] || 4;
-  await say(plan.hook, plan.sub, plan.format === "howto" ? 2.4 : 1.8);
+  const icon = plan.mech ? await tileImg(twistCell(L, plan.mech)) : "";
+  await say(icon + plan.hook, plan.sub, plan.format === "howto" ? 2.4 : 2.0);
   if (plan.countdown) {
-    await say(null, "✋ Try it first!", 1.2, "cd");
-    for (const n of [3, 2, 1]) { await say(null, `⏱ Answer in ${n}…`, 0, "cd"); await tick(n === 1 ? 1318.5 : 987.77); await frame(secs(1)); }
+    await say(null, "Try it first!", 1.2, "cd");
+    for (const n of [3, 2, 1]) { await say(null, `Answer in ${n}...`, 0, "cd"); await tick(n === 1 ? 1318.5 : 987.77); await frame(secs(1)); }
   }
   // gates get explained on the gentle formats (they're new to most viewers)
-  const explainGates = lvData.gates > 0 && plan.format !== "solve";
+  const explainGates = (L.gates || []).some((g) => !g[3]) && plan.format !== "solve";
+  const mistake = plan.mech === "arrows" || plan.mech === "ice";
   if (plan.teaser) {
-    const k = Math.max(1, Math.min(sol.length - 1, Math.round(sol.length * 0.4)));
-    await playNarrated(sol.slice(0, k), speed, { gates: explainGates });
+    const t = teaserCut(L, sol, orderStrokes(sol));
+    await playNarrated(L, sol, speed, { gates: explainGates, upto: t.count, cutLast: t.cutLast });
     await ev(() => window.__shorts.finger(null));
-    await say("Your turn… 🤔", "Can you finish it?", 2.4, "cd");
+    if (t.cutLast) await say("Almost... one square is still dark", "Can you finish it?", 2.6, "cd");
+    else await say("Your turn", "Can you finish it?", 2.4, "cd");
     stills.add(frames - secs(1));
-    await endCard("Finish today's puzzle 👇");
+    await endCard("Finish today's puzzle");
   } else {
-    await playNarrated(sol, speed, { gates: explainGates });
+    await playNarrated(L, sol, speed, { gates: explainGates, mistake });
     if (!(await solved())) throw new Error("level not solved: " + JSON.stringify(L0));
     await ev(() => window.__shorts.finger(null));
-    await say("Solved! ✨", "Every square lit, every cell filled", 2.4);
+    await say("Solved!", "Every square lit, every cell filled", 2.4);
     stills.add(frames - secs(1.2));
     await endCard("");
   }
