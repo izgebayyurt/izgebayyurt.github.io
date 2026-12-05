@@ -224,7 +224,10 @@ async function main() {
       await frame(secs(0.25));
       const total = (pts.length - 1) / speed, n = Math.max(1, Math.round(total * FPS));
       await frame(n, async (k) => {
-        const u = ((k + 1) / n) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u)), t = u - i;
+        const u = ((k + 1) / n) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u));
+        // a portal hop (next cell not a neighbour): jump across instead of sliding over other cells
+        const hop = Math.abs(cells[i][0] - cells[i + 1][0]) + Math.abs(cells[i][1] - cells[i + 1][1]) > 1;
+        const t = hop ? (u - i < 0.5 ? 0 : 1) : u - i;
         fx = pts[i].x + (pts[i + 1].x - pts[i].x) * t; fy = pts[i].y + (pts[i + 1].y - pts[i].y) * t;
         await ev(([x, y]) => { window.__shorts.finger(x, y, true); window.__shorts.ptr("pointermove", x, y); }, [fx, fy]);
       });
