@@ -83,6 +83,8 @@ In Android Studio:
   - [ ] Android 15/16 device or emulator: the top bar and bottom buttons sit clear of the status bar and gesture bar (edge-to-edge).
   - [ ] Settings shows **Huemeld Pro** (localized price), **Restore Purchases** and **Privacy choices**; buy Pro (license tester) → everything unlocks; after a reinstall, **Restore** brings it back.
   - [ ] Past the 5-level teaser in a pack, or a past day in **Daily Calendar** → **Watch for 8 keys** → that puzzle opens, 7 keys left; the next locked one opens for a key.
+  - [ ] Settings → **Rate Huemeld ★** → the Play Store opens on Huemeld's listing.
+  - [ ] **Review prompt** (Google Play In-App Review, via `@capacitor-community/in-app-review`): asks once total solves reach 15 (then 60, 150, every 200 more), ~1 s after the win card of a level solved without a hint, at most once per 60 days, never within a minute of a video. Google only shows the card in builds installed **from Play** (internal testing / internal app sharing), never in a debug build from Android Studio, and it rations it per user, so "nothing appeared" is often normal. To check: Chrome → `chrome://inspect` → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint.
 
 ## 8. Store listing
 - [ ] **Title**: `Huemeld` · **Short description** (80): `Mix colors, fill the board.`
@@ -110,6 +112,7 @@ Because AdMob uses the advertising ID:
 - [ ] Upload to the **Production** track, roll out. First reviews are usually hours–days.
 
 ## Notes / known gaps
+- **New plugin**: `@capacitor-community/in-app-review` (review prompt). `npm install` then `npm run android` syncs it; it pulls `com.google.android.play:review`.
 - **Cross-reinstall save**: the save mirror now writes to **@capacitor/preferences** (native SharedPreferences) on Android, in addition to iCloud on iOS. Every `hm_flow2_*` key except the purchase flags is captured (progress, settings, language, rewarded-unlocks) — purchases come back via **Restore Purchases**. Because `allowBackup="true"` and Preferences use SharedPreferences, **Android Auto Backup includes them**, so a delete+reinstall restores — *provided the device has Google backup on* (Settings → Google → Backup) and a backup has run. It also survives app updates. (Play Games Saved Games is a heavier alternative if you ever want cloud saves that don't depend on Auto Backup.)
 - **ATT** is iOS-only; on Android there's no tracking prompt. The Google **UMP consent form** (GDPR, EEA/UK/CH) is wired for both platforms — it just needs the published AdMob GDPR message.
 - **Icons/splash**: the launcher mipmaps already carry the Huemeld icon; double-check the adaptive icon on a device.
