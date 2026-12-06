@@ -3022,6 +3022,23 @@ var ovHelp=document.getElementById("ovHelp");
 document.getElementById("btnHelp").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.add("show"); });
 document.getElementById("btnHelpClose").addEventListener("click", function(){ ovHelp.classList.remove("show"); });
 
+// BEFORE the first loadLevel (which may resume a gate level and pop the card).
+// one-time migration: players from before gates got their own intro already know them,
+// so don't surprise them with the card. Runs once per profile (a new player who later
+// reaches level 11 still gets it).
+if(!localStorage.getItem("hm_flow2_gatesmig")){
+  localStorage.setItem("hm_flow2_gatesmig","1");
+  var prog=lsJSON("hm_flow2_done"), pprog=lsJSON("hm_flow2_packdone");
+  if(Object.keys(prog).length || Object.keys(pprog).length || localStorage.getItem("hm_flow2_daily")) markMechSeen("gates");
+}
+// every boot: anyone who has already SOLVED a campaign level with a plain gate knows gates.
+// (The one-time check above can run on an empty profile - e.g. a reinstall whose iCloud
+// save is restored a moment later - and the resumed gate level would then pop the card.)
+if(!mechSeen().gates){
+  var gDone=lsJSON("hm_flow2_done");
+  if(Object.keys(gDone).some(function(i){ var GL=LEVELS[+i]; return GL && (GL.gates||[]).some(function(g){ return !g[3]; }); })) markMechSeen("gates");
+}
+
 applyTheme();
 if(!chapterUnlocked(chapterOf(li))) li=0;   // saved position outlived its unlock (cleared progress) - restart safely
 loadLevel(li);
@@ -3036,15 +3053,6 @@ if(!localStorage.getItem("hm_flow2_seen")){
   localStorage.setItem("hm_flow2_seen","1");
   firstRun=true;   // the ghost-hand demo runs when they tap Play on the menu
 }
-// one-time migration: players from before gates got their own intro already know them,
-// so don't surprise them with the card. Runs once per profile (a new player who later
-// reaches level 11 still gets it).
-if(!localStorage.getItem("hm_flow2_gatesmig")){
-  localStorage.setItem("hm_flow2_gatesmig","1");
-  var prog=lsJSON("hm_flow2_done"), pprog=lsJSON("hm_flow2_packdone");
-  if(Object.keys(prog).length || Object.keys(pprog).length || localStorage.getItem("hm_flow2_daily")) markMechSeen("gates");
-}
-
 /* PWA: installable + offline. Registered from a subpath so scope stays under /huemeld/. */
 if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 
