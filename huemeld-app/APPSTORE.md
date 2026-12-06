@@ -167,15 +167,12 @@ Notes:
 **Promotional text** (170 max, editable without review):
 > Huemeld is a color-mixing, grid filling puzzle: light up each square with the right colored line! Meld the colors together at the right time to cover the entire grid!
 
-**Description**:
+**Description** (the same text goes on Google Play as the full description):
 
 ```
 Draw pipes of light. Where they meet, colors mix.
 
-Huemeld is a color-mixing puzzle: every board has glowing sources and
-empty squares that need exactly the right hue. Red and yellow mix into
-orange. Blue and yellow make green. All three primaries? That's brown —
-if you can route them together.
+Huemeld is a relaxing color mixing pipe puzzle: every board has glowing circles and empty squares that need exactly the right color. Red and yellow mix into orange. Blue and yellow make green. All three primaries? That's brown — if you can route them together.
 
 Fill the whole board. Leave nothing dark.
 
@@ -183,6 +180,7 @@ EASY TO LEARN
 • Draw a line from each glowing circle
 • Lines that meet in a junction mix into a new color
 • Light every square and cover the board to win
+• Double tap a line to backtrack it, or a circle to erase the whole line
 
 HARD TO PUT DOWN
 • 250 free levels across five chapters
@@ -200,18 +198,12 @@ SEVEN PUZZLE PACKS (350 more levels)
 • Prisms — feed a secondary in, two primaries burst out
 • Numbers — counter tiles demand exactly N cells of their color
 
-…and the MEDLEY: 250 levels that stack mechanics together —
-portals with brown chains, prisms over bridges, and worse.
+…and the MEDLEY: 250 levels that stack mechanics together — portals with brown chains, prisms over bridges, and worse.
 
 FAIR PRICING
-The 250-level campaign and the daily puzzle are free — no forced ads,
-ever. Watch a short video only if you want to: for a hint, or for
-keys that open pack levels and past daily puzzles. One purchase, Huemeld
-Pro, unlocks everything — every pack, the Medley, every daily puzzle since
-launch, instant chapter unlocks and free hints. No subscriptions, no energy, no coins.
+The 250-level campaign and the daily puzzle are free — no forced ads, ever. Watch a short video only if you want to: for a hint, or for keys that open pack levels and past daily puzzles. One purchase, Huemeld Pro, unlocks everything — every pack, the Medley, every daily puzzle since launch, instant chapter unlocks and free hints. No subscriptions, no energy, no coins.
 
-Every one of the 850 levels is verified solvable. Usually in
-more ways than one — but never as many as you'd hope.
+Every one of the 850 levels is verified solvable. Usually in more ways than one — but never as many as you'd hope.
 
 Music by lloom, from Uppbeat.
 ```
