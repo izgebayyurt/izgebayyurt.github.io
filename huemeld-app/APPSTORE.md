@@ -223,8 +223,8 @@ credit is shown in-app under **Settings**. Full credits (3 looping tracks by llo
 - `Music from #Uppbeat: https://uppbeat.io/t/lloom/simple-mornings — License code: N3EC9GR0Q6R6GGHG`
 
 **Keywords** (100 max, no spaces after commas):
-`line,draw,connect,flow,dots,blend,paint,brain,logic,relaxing,zen,daily,offline,hue,meld,game`
-(92 characters. No word from the name or subtitle: Apple already counts those.)
+`colour,flow,connect,logic,zen,brain,relax,line,paint,blend,think,draw,dots,daily,offline,hue,meld`
+(97 characters. No word from the name or subtitle: Apple already counts those.)
 
 **Category**: Primary **Games › Puzzle**, secondary **Games › Board** (or Entertainment).
 **Age rating** questionnaire: everything "No" → **4+**. (Set "Unrestricted Web Access: No".)
