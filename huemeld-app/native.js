@@ -27,7 +27,7 @@ var ENT_NOADS = "no_ads", ENT_FULL = "huemeld_pro";            // RevenueCat ent
 // ---- store review page (Settings → "Rate Huemeld") ----
 // iOS: the app's numeric Apple ID — App Store Connect → your app → App Information → Apple ID.
 // Until it's filled in, the Rate button stays hidden on iOS (the automatic review sheet still works).
-var IOS_APP_ID = "NNNNNNNNNN";
+var IOS_APP_ID = "6790184709";
 var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
 
 (function () {

@@ -45,7 +45,7 @@ Consequences for store setup:
   2. `https://izgebayyurt.github.io/app-ads.txt` (repo root `app-ads.txt`) lists `google.com, pub-1320023287922220, DIRECT, f08c47fec0942fa0`. AdMob looks for it on the root of the **developer website**, which on the App Store is the **Marketing URL**:
      - App Store Connect → Huemeld → **+ (new iOS version)** → on that version's page, **Marketing URL** = `https://izgebayyurt.github.io/huemeld/` (the field is only editable on a version being prepared, so set it with the next update).
      - Once that version is **live**, the App Store page shows a **"Developer Website"** link at the bottom. Then AdMob → **Apps → app-ads.txt → Check for updates** (can take ~24 h).
-- [ ] **Rate button: fill in the Apple ID.** App Store Connect → Huemeld → **App Information → Apple ID** (a number like `6738123456`) → paste it into `IOS_APP_ID` in `native.js` (replacing `NNNNNNNNNN`). Until then Settings → **Rate Huemeld ★** stays hidden on iOS; the automatic review sheet works without it.
+- [x] **Rate button: Apple ID filled in** (`IOS_APP_ID = "6790184709"` in `native.js`). Settings → **Rate Huemeld ★** opens the App Store write-review page.
 - [ ] **Register your iPhone as a test device** (AdMob matches it by its advertising ID, IDFA, which iOS only reveals when tracking is allowed):
   1. iPhone → Settings → Privacy & Security → **Tracking** → turn on **Allow Apps to Request to Track**; in Huemeld tap **Allow** on the tracking prompt (or allow it on that Tracking screen).
   2. Read the IDFA with a free helper app, e.g. **"My Device ID by AppsFlyer"** (allow tracking in it too). It must not be all zeros.
