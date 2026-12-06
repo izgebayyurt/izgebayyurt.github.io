@@ -162,7 +162,7 @@ Notes:
 ## 8. Store listing (paste-ready)
 
 **Name** (30 max): `Huemeld`
-**Subtitle** (30 max): `Mix colors. Fill the board.`
+**Subtitle** (30 max): `Color mixing pipe puzzles` (the search words: color, mixing, pipe, puzzles)
 
 **Promotional text** (170 max, editable without review):
 > Huemeld is a color-mixing, grid filling puzzle: light up each square with the right colored line! Meld the colors together at the right time to cover the entire grid!
@@ -223,8 +223,8 @@ credit is shown in-app under **Settings**. Full credits (3 looping tracks by llo
 - `Music from #Uppbeat: https://uppbeat.io/t/lloom/simple-mornings — License code: N3EC9GR0Q6R6GGHG`
 
 **Keywords** (100 max, no spaces after commas):
-`color,colour,mix,pipe,flow,connect,logic,puzzle,zen,brain,daily,relax,line,paint,blend`
-(93 characters — room to tweak.)
+`line,draw,connect,flow,dots,blend,paint,brain,logic,relaxing,zen,daily,offline,hue,meld,game`
+(92 characters. No word from the name or subtitle: Apple already counts those.)
 
 **Category**: Primary **Games › Puzzle**, secondary **Games › Board** (or Entertainment).
 **Age rating** questionnaire: everything "No" → **4+**. (Set "Unrestricted Web Access: No".)
