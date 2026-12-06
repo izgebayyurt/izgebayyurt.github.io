@@ -88,7 +88,7 @@ In Android Studio:
 
 ## 8. Store listing
 - [ ] **Title**: `Huemeld` · **Short description** (80): `Mix colors, fill the board.`
-- [ ] **Full description**: reuse the App Store copy in `APPSTORE.md` §8 as is (Google allows ~4000 chars) — Android has the same opt-in-only ads, so its FAIR PRICING paragraph fits unchanged.
+- [ ] **Full description**: paste the App Store description from `APPSTORE.md` §8 as is (Google allows ~4000 chars) — Android has the same opt-in-only ads, so its FAIR PRICING paragraph fits unchanged.
 - [ ] **Contains ads**: Play Console → App content → **Ads** → "Yes, my app contains ads" (required; shows the "Contains ads" label).
 - [ ] **App icon**: 512×512 PNG. **Feature graphic**: 1024×500 PNG (required).
 - [ ] **Phone screenshots**: 2–8, **1080×1920** (or any 9:16). ⚠️ The iOS shots (1284×2778) are **too tall** for Play (Play caps the long:short ratio at 2:1) — regenerate at 1080×1920. Ask and I'll produce them.
