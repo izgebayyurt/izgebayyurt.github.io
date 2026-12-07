@@ -158,7 +158,7 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
 .keyline b{ color:var(--ink); }
 .pkbtn.cur, .cday.cur{ background:#ffd15c; color:#2c2733; }
-.pkbtn.lk{ opacity:.32; pointer-events:none; }
+.pkbtn.lk{ opacity:.42; }
 /* hub cards: one button per chapter / pack, drilling into its level grid */
 .pickcard{ display:flex; align-items:center; gap:10px; width:100%; max-width:280px; margin:8px auto 0; padding:9px 12px;
   border:2.5px solid var(--line); border-radius:14px; background:var(--card); box-shadow:0 3px 0 var(--shadow);
@@ -339,8 +339,9 @@ body.menuopen .helpfab{ display:none; }
           <li><span class="upic"></span><span data-t="Every past daily puzzle - the whole calendar">Every past daily puzzle - the whole calendar</span></li>
           <li><span class="upic"></span><span data-t="Every chapter unlocked instantly">Every chapter unlocked instantly</span></li>
         </ul>
+        <button class="mk" id="btnUpNoAds" style="background:#bfe3ff">Watch a video</button>
+        <p class="updesc" id="upOr" style="display:none"></p>
         <button class="mk" id="btnUpBuy">✦ Huemeld Pro · $2.99</button>
-        <button class="mk" id="btnUpNoAds" style="background:#bfe3ff">Watch to unlock</button>
         <button class="mk" id="btnUpClose" style="background:var(--card);color:var(--ink)" data-t="Not now">Not now</button>
       </div>
     </div>
@@ -590,6 +591,14 @@ var TR = {
   "{0}/{1} solved this month":"Bu ay {0}/{1} çözüldü",
   "Back to calendar":"Takvime dön",
   "Unlock next level":"Sonraki bölümü aç",
+  "Locked level":"Kilitli bölüm",
+  "Locked puzzle":"Kilitli bulmaca",
+  "Watch a quick video to play {0} locked levels":"Kısa bir video izle, {0} kilitli bölümü oyna",
+  "Watch a quick video to play {0} locked puzzles":"Kısa bir video izle, {0} kilitli bulmacayı oyna",
+  "Watch a video":"Video izle",
+  "Or get Huemeld Pro to unlock everything with an ad-free experience":"Ya da Huemeld Pro ile her şeyi aç, reklamsız oyna",
+  "Get Huemeld Pro to unlock everything with an ad-free experience":"Huemeld Pro ile her şeyi aç, reklamsız oyna",
+  "Tap a locked puzzle to unlock it with a quick video":"Kilitli bir bulmacaya dokun, kısa bir videoyla aç",
   "Unlock with keys":"Anahtarla aç",
   "Watch for {0} keys":"{0} anahtar için izle",
   "Watch a short video to get {0} keys. Each key can be used to unlock a locked level. Or get the whole game with Huemeld Pro.":"Kısa bir video izle, {0} anahtar kazan. Her anahtarla kilitli bir bölümü açabilirsin. Ya da Huemeld Pro ile tüm oyunu al.",
@@ -1904,7 +1913,7 @@ function checkWin(quiet){
   updateUndoUI(); updateHintUI();
   if(demoing) return;   // the ghost demo celebrates but earns nothing - no progress, no overlay
   solveCount++; localStorage.setItem("hm_flow2_solves",""+solveCount);
-  var askReview=reviewDue();
+  var askReview=reviewDue(), teaserEnd=null;
   var wn=document.getElementById("btnWinNext");
   document.querySelector("#ovWin h2").innerHTML=T("Solved!")+" "+icn("spark",20);
   var nextBtn = function(){ wn.innerHTML=T("Next")+" "+icn("arrowR",15); };
@@ -1922,6 +1931,7 @@ function checkWin(quiet){
     (pd[pk.id]=pd[pk.id]||{})[packIdx]=1; localStorage.setItem("hm_flow2_packdone", JSON.stringify(pd));
     var lastOne = packIdx+1>=pk.levels.length;
     var nextLocked = !lastOne && !packLevelUnlocked(packIdx+1);
+    if(nextLocked && !keyCount() && nativeBridge()) teaserEnd={pi:curPack, k:packIdx+1};
     var wm = T(pk.name)+" · "+(packIdx+1)+"/"+pk.levels.length;
     if(lastOne) wm = Tf("{0} - pack complete!", T(pk.name));
     document.getElementById("winMsg").textContent = wm;
@@ -1940,7 +1950,9 @@ function checkWin(quiet){
     wn.style.display = li+1<LEVELS.length ? "" : "none"; nextBtn();
   }
   if(winTid) clearTimeout(winTid);
-  winTid=setTimeout(function(){ winTid=0; if(solved && !ovMenu.classList.contains("show")){ ovWin.classList.add("show"); if(askReview) askForReview(); } }, 1250);   // a reset or Home in the window cancels it
+  winTid=setTimeout(function(){ winTid=0; if(!solved || ovMenu.classList.contains("show")) return;
+    if(teaserEnd){ var tp=teaserEnd.pi; showUpsell("pro", teaserEnd, function(){ pickView={pk:tp}; renderPicker(); ovPick.classList.add("show"); }); return; }
+    ovWin.classList.add("show"); if(askReview) askForReview(); }, 1250);   // a reset or Home in the window cancels it
 }
 
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
@@ -2546,7 +2558,7 @@ var pickView=null;   // null = hub; {ch:c} = a chapter's grid; {pk:pi} = a pack'
 function keyLine(){
   if(!keysMatter()) return "";
   var n=keyCount();
-  return '<div class="keyline">'+icn("key",14)+" "+(n ? Tf("<b>{0}</b> keys - a key opens any locked puzzle", n) : Tf("Watch a video for {0} keys - a key opens any locked puzzle", UNLOCK_BATCH))+'</div>';
+  return '<div class="keyline">'+icn("key",14)+" "+(n ? Tf("<b>{0}</b> keys - a key opens any locked puzzle", n) : T("Tap a locked puzzle to unlock it with a quick video"))+'</div>';
 }
 function calView(d){ d=d||new Date(); return {y:d.getFullYear(), m:d.getMonth()}; }
 function renderPicker(){
@@ -2764,20 +2776,29 @@ function refreshProLabels(){
 }
 window.__applyPrices=function(p){ if(p && p.full){ PRO_PRICE=p.full; refreshProLabels(); } };
 var pendingUnlock=null;   // {pi,k} pack level or {off} past day: what the video's first key opens
-function showUpsell(mode, unlock){
+var upTarget=null, upBack=null;   // what a purchase should open, and where "Not now" goes
+/* mode "pro": the plain Pro offer (menu). With `unlock` (a locked level / past day):
+   "Watch a quick video to play 8 locked levels" / "Or get Huemeld Pro..." / "Not now".
+   `back` runs on "Not now" (e.g. the teaser's end returns to the pack's level list). */
+function showUpsell(mode, unlock, back){
   if(entFull()) return;                                   // nothing left to sell
   var t=document.getElementById("upTitle"), d=document.getElementById("upDesc"),
-      wa=document.getElementById("btnUpNoAds"), pr=document.getElementById("btnUpBuy");
+      wa=document.getElementById("btnUpNoAds"), pr=document.getElementById("btnUpBuy"),
+      or=document.getElementById("upOr"), list=document.querySelector("#ovUp .uplist");
   var nb=nativeBridge();
+  upTarget = unlock || null; upBack = back || null;
   pendingUnlock = (unlock && nb && nb.rewarded) ? unlock : null;   // rewarded only exists in the app
-  if(pendingUnlock){
-    t.innerHTML=icn("key",20)+" "+T("Unlock with keys");
-    d.textContent=Tf("Watch a short video to get {0} keys. Each key can be used to unlock a locked level. Or get the whole game with Huemeld Pro.", UNLOCK_BATCH);
-    wa.innerHTML=icn("play",16)+" "+Tf("Watch for {0} keys", UNLOCK_BATCH);
-    wa.style.display="";
+  if(unlock){
+    var day = unlock.off!=null;
+    t.innerHTML=icn("lock",20)+" "+T(day ? "Locked puzzle" : "Locked level");
+    d.textContent = pendingUnlock ? Tf(day ? "Watch a quick video to play {0} locked puzzles" : "Watch a quick video to play {0} locked levels", UNLOCK_BATCH) : "";
+    d.style.display = pendingUnlock ? "" : "none";
+    wa.innerHTML=icn("play",16)+" "+T("Watch a video"); wa.style.display = pendingUnlock ? "" : "none";
+    or.textContent = T(pendingUnlock ? "Or get Huemeld Pro to unlock everything with an ad-free experience" : "Get Huemeld Pro to unlock everything with an ad-free experience");
+    or.style.display=""; list.style.display="none";
   } else {
-    t.innerHTML=icn("spark",20)+" "+T("Huemeld Pro"); d.textContent=T("One purchase, the whole game:");
-    wa.style.display="none";
+    t.innerHTML=icn("spark",20)+" "+T("Huemeld Pro"); d.textContent=T("One purchase, the whole game:"); d.style.display="";
+    wa.style.display="none"; or.style.display="none"; list.style.display="";
   }
   pr.style.display = "";
   ovUp.classList.add("show");
@@ -2791,7 +2812,7 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
   toast(T("Loading a video…"));
   nb.rewarded(function(ok, why){
-    if(ok){ setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; ovUp.classList.remove("show");
+    if(ok){ setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; upTarget=null; upBack=null; ovUp.classList.remove("show");
       spendKey(u);
       toast(Tf("{0} keys earned - 1 used here, {1} left", UNLOCK_BATCH, keyCount()));
       openTarget(u);
@@ -2800,6 +2821,8 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   });
 });
 document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
+  var bk=upBack; upBack=null; upTarget=null; pendingUnlock=null;
+  if(bk){ bk(); return; }
   // "Not now" on the offer that the win card's "Unlock next level" opened: don't strand the
   // player on the win card - take them back to that pack's level list
   if(mode==="pack" && solved && ovWin.classList.contains("show")){ ovWin.classList.remove("show"); pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); } });
@@ -2814,7 +2837,7 @@ document.getElementById("btnMechWatch").addEventListener("click", function(){ en
 document.getElementById("btnUpBuy").addEventListener("click", function(){
   var nb=nativeBridge();
   if(!nb || !nb.buyFull){ toast(T("Available in the app")); return; }
-  nb.buyFull(function(ok){ if(ok){ if(window.__applyEnt) window.__applyEnt({full:1}); ovUp.classList.remove("show"); updateProEntry(); toast(T("✦ Huemeld Pro unlocked - thank you!")); renderPicker(); } else toast(T("Purchase not completed")); });
+  nb.buyFull(function(ok){ if(ok){ var tg=upTarget; upTarget=null; upBack=null; if(window.__applyEnt) window.__applyEnt({full:1}); ovUp.classList.remove("show"); updateProEntry(); toast(T("✦ Huemeld Pro unlocked - thank you!")); renderPicker(); if(tg) openTarget(tg); } else toast(T("Purchase not completed")); });
 });
 document.getElementById("pkgrid").addEventListener("click", function(e){
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
