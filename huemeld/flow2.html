@@ -157,14 +157,14 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .calsum{ font-family:var(--font-d); font-size:12px; font-weight:600; color:var(--ink-soft); margin-top:8px; }
 .keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
 .keyline b{ color:var(--ink); }
-.pickhead{ display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
-.pickhead .mk.pickback{ margin-top:13px; }
-.pickhead + .packdesc{ margin-top:8px; }
-.keypill{ display:inline-flex; align-items:center; gap:7px; height:44px; margin-top:13px; padding:0 5px 0 13px; border-radius:22px;
+.picktop{ display:flex; align-items:center; justify-content:space-between; margin:-6px -8px 6px; }
+.picktop:empty{ display:none; }
+.picktop .mk.pickback{ width:42px; height:42px; padding:0; margin:0; border-radius:13px; display:flex; align-items:center; justify-content:center; }
+.keypill{ display:inline-flex; align-items:center; gap:12px; height:40px; padding:0 6px 0 12px; border-radius:20px;
   background:var(--card); color:var(--ink); border:2.5px solid var(--line); box-shadow:0 3px 0 var(--shadow);
-  font-family:var(--font-d); font-weight:700; font-size:17px; }
+  font-family:var(--font-d); font-weight:700; font-size:16px; }
 .keypill .kp-n{ display:inline-flex; align-items:center; gap:6px; min-width:2ch; }
-.keypill .kp-add{ width:32px; height:32px; border-radius:50%; border:2.5px solid var(--line); background:#ffd15c; color:#2c2733;
+.keypill .kp-add{ width:24px; height:24px; border-radius:50%; border:2px solid var(--line); background:#ffd15c; color:#2c2733;
   display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; touch-action:manipulation; }
 .keypill .kp-add:active{ transform:translateY(2px); }
 .pkbtn.cur, .cday.cur{ background:#ffd15c; color:#2c2733; }
@@ -327,6 +327,7 @@ body.menuopen .helpfab{ display:none; }
     </div>
     <div class="ov" id="ovPick">
       <div class="panel">
+        <div class="picktop" id="pickTop"></div>
         <h2 id="pickTitle">Levels</h2>
         <button class="mk" id="btnContinue" style="background:#ffd15c">▶ Continue</button>
         <button class="mk" id="btnDaily" style="background:#c9f0c0">★ Daily Puzzle</button>
@@ -604,6 +605,7 @@ var TR = {
   "Locked level":"Kilitli bölüm",
   "{0} keys":"{0} anahtar",
   "Get more keys":"Daha fazla anahtar al",
+  "Or get Huemeld Pro and unlock everything":"Ya da Huemeld Pro al, her şeyi aç",
   "More keys":"Daha fazla anahtar",
   "Watch a quick video to get {0} more keys?":"Kısa bir video izleyip {0} anahtar daha kazanmak ister misin?",
   "{0} keys added":"{0} anahtar eklendi",
@@ -2575,9 +2577,12 @@ var pickView=null;   // null = hub; {ch:c} = a chapter's grid; {pk:pi} = a pack'
 function keyPill(){
   if(!keysMatter()) return "";
   return '<span class="keypill" aria-label="'+Tf("{0} keys", keyCount())+'"><span class="kp-n">'+icn("key",17)+'<b>'+keyCount()+'</b></span>'
-    +'<button class="kp-add" aria-label="'+T("Get more keys")+'">'+icn("plus",16)+'</button></span>';
+    +'<button class="kp-add" aria-label="'+T("Get more keys")+'">'+icn("plus",12)+'</button></span>';
 }
-function pickHead(){ return '<div class="pickhead"><button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button>'+keyPill()+'</div>'; }
+/* the top bar of a sub-view: a back button top-left, the keys pill top-right (packs + calendar) */
+function setPickTop(withKeys){
+  document.getElementById("pickTop").innerHTML = '<button class="mk pickback" aria-label="'+T("All levels")+'">'+icn("arrowL",18)+'</button>'+(withKeys ? keyPill() : '<span></span>');
+}
 function keyLine(){
   if(!keysMatter()) return "";
   var n=keyCount();
@@ -2591,6 +2596,7 @@ function renderPicker(){
   var pd=lsJSON("hm_flow2_packdone");
   var root=!pickView, h="";
   var pg=document.getElementById("pkgrid"), pa=document.getElementById("packsArea");
+  document.getElementById("pickTop").innerHTML="";   // sub-views fill it (back + keys)
   // hub-only rows
   var db=document.getElementById("btnDaily"), stk=dailyStreak();
   db.innerHTML = icn("star",16)+" "+T("Daily Puzzle")+(dd[todayKey()] ? " "+icn("check",15) : "") + (stk>1 ? '  <span style="color:#e2603f">'+icn("flame",16)+stk+"</span>" : "");
@@ -2639,8 +2645,8 @@ function renderPicker(){
     if(cy*12+cm > ny*12+nm){ cy=ny; cm=nm; } if(cy*12+cm < fy*12+fm){ cy=fy; cm=fm; }
     pickView.cal={y:cy, m:cm};
     var canPrev = cy*12+cm > fy*12+fm, canNext = cy*12+cm < ny*12+nm;
-    var ah=pickHead()
-      +'<div class="calnav"><button class="calarr" data-dm="-1"'+(canPrev?"":" disabled")+' aria-label="'+T("Previous month")+'">'+icn("arrowL",16)+'</button>'
+    setPickTop(true);
+    var ah='<div class="calnav"><button class="calarr" data-dm="-1"'+(canPrev?"":" disabled")+' aria-label="'+T("Previous month")+'">'+icn("arrowL",16)+'</button>'
       +'<span class="calm">'+monthName(cm)+" "+cy+'</span>'
       +'<button class="calarr" data-dm="1"'+(canNext?"":" disabled")+' aria-label="'+T("Next month")+'">'+icn("arrowR",16)+'</button></div>'
       +'<div class="calgrid">';
@@ -2661,7 +2667,8 @@ function renderPicker(){
   } else if(pickView.ch!=null){
     var cc=pickView.ch, CHV=CHAPTERS[cc], s=chapterStart(cc);
     document.getElementById("pickTitle").textContent=Tf("Chapter {0} · {1}", (cc+1), T(CHV.name));
-    h='<button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button><div class="pkgrid">';
+    setPickTop(false);
+    h='<div class="pkgrid">';
     for(var i=s;i<s+CHV.n && i<LEVELS.length;i++)
       h+='<button class="pkbtn'+(i===li&&mode==="campaign"?" cur":"")+'" data-i="'+i+'"><span>'+(i+1)+'</span><span class="pkd">'+(done[i]?icn("check",11):"")+'</span></button>';
     h+='</div>';
@@ -2669,8 +2676,8 @@ function renderPicker(){
   } else {
     var pi2=pickView.pk, pk2=PACKS[pi2], d2=pd[pk2.id]||{}, ndp2=0; for(var q2 in d2) if(d2[q2]) ndp2++;
     document.getElementById("pickTitle").innerHTML=packIcon(pk2.id,22)+" "+T(pk2.name)+" · "+ndp2+"/"+pk2.levels.length;
-    var ph2=pickHead();
-    if(pk2.desc) ph2+='<div class="packdesc">'+T(pk2.desc)+'</div>';
+    setPickTop(true);
+    var ph2='';
     if(MECHS[pk2.id] && pk2.levels[0] && pk2.levels[0].demo)
       ph2+='<button class="mk mechhow" data-mech="'+pk2.id+'">'+icn("play",15)+' '+Tf("How {0} works", T(pk2.name))+'</button>';
     ph2+='<div class="pkgrid">';
@@ -2690,7 +2697,6 @@ function renderPicker(){
   }
 }
 document.getElementById("packsArea").addEventListener("click", function(e){
-  if(e.target.closest(".kp-add")){ ensureAudio(); showUpsell("keys"); return; }
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var hw=e.target.closest(".mechhow");
   if(hw){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); showMechCard(hw.dataset.mech, true); return; }
@@ -2704,6 +2710,10 @@ document.getElementById("btnPick").addEventListener("click", function(){ ensureA
   // open where the player is: their pack, their chapter, or the hub
   pickView = mode==="pack" ? {pk:curPack} : mode==="campaign" ? {ch:chapterOf(li)} : null;
   hideToast(); renderPicker(); ovPick.classList.add("show"); });
+document.getElementById("pickTop").addEventListener("click", function(e){
+  if(e.target.closest(".kp-add")){ ensureAudio(); showUpsell("keys"); return; }
+  if(e.target.closest(".pickback")){ ensureAudio(); pickView=null; renderPicker(); }
+});
 document.getElementById("btnPickClose").addEventListener("click", function(){ ovPick.classList.remove("show"); });
 /* ---------- main menu: home screen at boot, the home button brings it back ---------- */
 var ovMenu=document.getElementById("ovMenu"), firstRun=false;
@@ -2771,7 +2781,6 @@ document.getElementById("btnLangClose").addEventListener("click", function(){ ov
 document.getElementById("btnMenuKofi").addEventListener("click", function(){ ensureAudio(); try{ window.open(KOFI_URL,"_blank","noopener"); }catch(e){ location.href=KOFI_URL; } });
 document.getElementById("btnDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); loadDaily(0); });
 document.getElementById("archArea").addEventListener("click", function(e){
-  if(e.target.closest(".kp-add")){ ensureAudio(); showUpsell("keys"); return; }
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var nv=e.target.closest(".calarr");
   if(nv){ if(nv.disabled || !pickView || !pickView.cal) return; ensureAudio();
@@ -2819,7 +2828,7 @@ function showUpsell(mode, unlock, back){
     t.innerHTML=icn("key",20)+" "+T("More keys");
     d.textContent=Tf("Watch a quick video to get {0} more keys?", UNLOCK_BATCH); d.style.display="";
     wa.innerHTML=icn("play",16)+" "+T("Watch a video"); wa.style.display = (nb && nb.rewarded) ? "" : "none";
-    or.style.display="none"; list.style.display="none"; pr.style.display="none";
+    or.textContent=T("Or get Huemeld Pro and unlock everything"); or.style.display=""; list.style.display="none"; pr.style.display="";
     ovUp.classList.add("show"); return;
   }
   if(unlock){
