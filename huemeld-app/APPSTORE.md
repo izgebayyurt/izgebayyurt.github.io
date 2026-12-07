@@ -43,7 +43,7 @@ Consequences for store setup:
 - [ ] **After the app is live: link it + app-ads.txt**, or AdMob keeps the app on "Requires review / limited" and serves (almost) no ads — players just see "No video available":
   1. AdMob → Apps → Huemeld (iOS) → **App settings → App store details → Add** → find Huemeld on the App Store → link. AdMob then reviews the app (usually a few days).
   2. `https://izgebayyurt.github.io/app-ads.txt` (repo root `app-ads.txt`) lists `google.com, pub-1320023287922220, DIRECT, f08c47fec0942fa0`. AdMob looks for it on the root of the **developer website**, which on the App Store is the **Marketing URL**:
-     - App Store Connect → Huemeld → **+ (new iOS version)** → on that version's page, **Marketing URL** = `https://izgebayyurt.github.io/huemeld/` (the field is only editable on a version being prepared, so set it with the next update).
+     - App Store Connect → Huemeld → **+ (new iOS version)** → on that version's page, **Marketing URL** = `https://izgebayyurt.github.io/` (the field is only editable on a version being prepared, so set it with the next update).
      - Once that version is **live**, the App Store page shows a **"Developer Website"** link at the bottom. Then AdMob → **Apps → app-ads.txt → Check for updates** (can take ~24 h).
 - [x] **Rate button: Apple ID filled in** (`IOS_APP_ID = "6790184709"` in `native.js`). Settings → **Rate Huemeld ★** opens the App Store write-review page.
 - [ ] **Register your iPhone as a test device** (AdMob matches it by its advertising ID, IDFA, which iOS only reveals when tracking is allowed):
@@ -222,7 +222,7 @@ credit is shown in-app under **Settings**. Full credits (3 looping tracks by llo
 **Age rating** questionnaire: everything "No" → **4+**. (Set "Unrestricted Web Access: No".)
 **Copyright**: `© 2026 Izge Bayyurt`
 **Support URL**: `https://izgebayyurt.github.io/huemeld/support`
-**Marketing URL**: `https://izgebayyurt.github.io/huemeld/` — **required for AdMob**: it becomes the "Developer Website" where AdMob looks for `app-ads.txt` (at the domain root, `https://izgebayyurt.github.io/app-ads.txt`).
+**Marketing URL**: `https://izgebayyurt.github.io/` (the site root; `/huemeld/` is the old game) — **required for AdMob**: it becomes the "Developer Website" where AdMob looks for `app-ads.txt` (at the domain root, `https://izgebayyurt.github.io/app-ads.txt`).
 **Privacy Policy URL**: `https://izgebayyurt.github.io/huemeld/privacy.html`
 
 **Screenshots** — upload from `store-assets/` in this order (**1284×2778**, the 6.5"/6.7" size ASC accepts; other accepted sizes for that slot are 1242×2688, and the landscape variants; Apple auto-scales for smaller iPhones; JPEG because ASC rejects PNGs with an alpha channel; up to 10 allowed):

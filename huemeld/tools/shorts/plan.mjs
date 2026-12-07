@@ -11,7 +11,7 @@
      daily     today's Daily Puzzle, started but NOT finished: "finish it in the app"
    Levels walk through their pool with a stride, so repeats are rare. */
 
-export const SITE = "https://izgebayyurt.github.io/huemeld/";
+export const SITE = "https://izgebayyurt.github.io/huemeld/flow2.html";   // the new game (huemeld/ itself is the old one)
 // what the end card and description say about where to get the game
 export const CTA = process.env.SHORTS_CTA || "Free on the App Store";
 
