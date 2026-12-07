@@ -173,7 +173,7 @@ async function main() {
   await page.addInitScript((theme) => {
     localStorage.clear();
     const mech = { gates: 1, ice: 1, brown: 1, arrows: 1, portals: 1, bridges: 1, prisms: 1, tally: 1 };
-    Object.entries({ hm_flow2_seen: "1", hm_flow2_gatesmig: "1", hm_flow2_music: "0", hm_flow2_sound: "1", hm_flow2_lang: "en",
+    Object.entries({ hm_flow2_seen: "1", hm_flow2_gatesmig: "1", hm_flow2_erasetip: "1", hm_flow2_forktip: "1", hm_flow2_music: "0", hm_flow2_sound: "1", hm_flow2_lang: "en",
       hm_flow2_theme: theme, hm_flow2_mech: JSON.stringify(mech) }).forEach(([k, v]) => localStorage.setItem(k, v));
   }, plan.theme);
   await page.goto(`${base}/huemeld/flow2.html`);
