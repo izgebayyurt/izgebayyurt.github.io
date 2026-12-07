@@ -157,6 +157,16 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .calsum{ font-family:var(--font-d); font-size:12px; font-weight:600; color:var(--ink-soft); margin-top:8px; }
 .keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
 .keyline b{ color:var(--ink); }
+.pickhead{ display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+.pickhead .mk.pickback{ margin-top:13px; }
+.pickhead + .packdesc{ margin-top:8px; }
+.keypill{ display:inline-flex; align-items:center; gap:7px; height:44px; margin-top:13px; padding:0 5px 0 13px; border-radius:22px;
+  background:var(--card); color:var(--ink); border:2.5px solid var(--line); box-shadow:0 3px 0 var(--shadow);
+  font-family:var(--font-d); font-weight:700; font-size:17px; }
+.keypill .kp-n{ display:inline-flex; align-items:center; gap:6px; min-width:2ch; }
+.keypill .kp-add{ width:32px; height:32px; border-radius:50%; border:2.5px solid var(--line); background:#ffd15c; color:#2c2733;
+  display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; touch-action:manipulation; }
+.keypill .kp-add:active{ transform:translateY(2px); }
 .pkbtn.cur, .cday.cur{ background:#ffd15c; color:#2c2733; }
 .pkbtn.lk{ opacity:.42; }
 /* hub cards: one button per chapter / pack, drilling into its level grid */
@@ -592,6 +602,11 @@ var TR = {
   "Back to calendar":"Takvime dön",
   "Unlock next level":"Sonraki bölümü aç",
   "Locked level":"Kilitli bölüm",
+  "{0} keys":"{0} anahtar",
+  "Get more keys":"Daha fazla anahtar al",
+  "More keys":"Daha fazla anahtar",
+  "Watch a quick video to get {0} more keys?":"Kısa bir video izleyip {0} anahtar daha kazanmak ister misin?",
+  "{0} keys added":"{0} anahtar eklendi",
   "Locked puzzle":"Kilitli bulmaca",
   "Watch a quick video to play {0} locked levels":"Kısa bir video izle, {0} kilitli bölümü oyna",
   "Watch a quick video to play {0} locked puzzles":"Kısa bir video izle, {0} kilitli bulmacayı oyna",
@@ -2525,6 +2540,7 @@ function icn(name,sz,extra){
     arrowL:'<path d="M15 5l-7 7 7 7"/>',
     arrowR:'<path d="M9 5l7 7-7 7"/>',
     check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
     key:'<circle cx="8" cy="15.5" r="4.2"/><path d="M11 12.5 19.5 4M15.8 7.7l2.6 2.6M13.6 9.9l1.9 1.9"/>',
     globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18M4.5 7h15M4.5 17h15"/>',
     coffee:'<path d="M4 8.5h12v5.5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M16 9.5h2.4a2.4 2.4 0 0 1 0 4.8H16"/><path d="M7 2.6c-.5.9.5 1.6 0 2.8M11 2.6c-.5.9.5 1.6 0 2.8"/>'
@@ -2555,6 +2571,13 @@ function packIcon(id,sz){
    Two-level picker: the HUB lists Continue/Daily plus one CARD per chapter and
    per pack; tapping a card opens that set's level grid with a back button. */
 var pickView=null;   // null = hub; {ch:c} = a chapter's grid; {pk:pi} = a pack's grid; {cal:{y,m}} = daily calendar month
+/* the keys pill (pack grids + calendar): key count, and + = "watch a quick video for 8 more keys?" */
+function keyPill(){
+  if(!keysMatter()) return "";
+  return '<span class="keypill" aria-label="'+Tf("{0} keys", keyCount())+'"><span class="kp-n">'+icn("key",17)+'<b>'+keyCount()+'</b></span>'
+    +'<button class="kp-add" aria-label="'+T("Get more keys")+'">'+icn("plus",16)+'</button></span>';
+}
+function pickHead(){ return '<div class="pickhead"><button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button>'+keyPill()+'</div>'; }
 function keyLine(){
   if(!keysMatter()) return "";
   var n=keyCount();
@@ -2616,7 +2639,7 @@ function renderPicker(){
     if(cy*12+cm > ny*12+nm){ cy=ny; cm=nm; } if(cy*12+cm < fy*12+fm){ cy=fy; cm=fm; }
     pickView.cal={y:cy, m:cm};
     var canPrev = cy*12+cm > fy*12+fm, canNext = cy*12+cm < ny*12+nm;
-    var ah='<button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button>'
+    var ah=pickHead()
       +'<div class="calnav"><button class="calarr" data-dm="-1"'+(canPrev?"":" disabled")+' aria-label="'+T("Previous month")+'">'+icn("arrowL",16)+'</button>'
       +'<span class="calm">'+monthName(cm)+" "+cy+'</span>'
       +'<button class="calarr" data-dm="1"'+(canNext?"":" disabled")+' aria-label="'+T("Next month")+'">'+icn("arrowR",16)+'</button></div>'
@@ -2632,7 +2655,7 @@ function renderPicker(){
       ah+='<button class="cday'+(off===0?" today":"")+(solvedD?" dn":"")+(open?"":" lk")+(mode==="daily"&&dailyOff===off?" cur":"")+'" data-ago="'+off+'"><span>'+dn+'</span><span class="pkd">'
         +(solvedD?icn("check",10):(open?"":icn("lock",9)))+'</span></button>';
     }
-    ah+='</div><div class="calsum">'+Tf("{0}/{1} solved this month", nDone, nOpen)+'</div>'+keyLine();
+    ah+='</div><div class="calsum">'+Tf("{0}/{1} solved this month", nDone, nOpen)+'</div>';
     document.getElementById("archArea").innerHTML=ah;
     pg.innerHTML=""; pa.innerHTML="";
   } else if(pickView.ch!=null){
@@ -2646,7 +2669,7 @@ function renderPicker(){
   } else {
     var pi2=pickView.pk, pk2=PACKS[pi2], d2=pd[pk2.id]||{}, ndp2=0; for(var q2 in d2) if(d2[q2]) ndp2++;
     document.getElementById("pickTitle").innerHTML=packIcon(pk2.id,22)+" "+T(pk2.name)+" · "+ndp2+"/"+pk2.levels.length;
-    var ph2='<button class="mk pickback">'+icn("arrowL",14)+' '+T("All levels")+'</button>';
+    var ph2=pickHead();
     if(pk2.desc) ph2+='<div class="packdesc">'+T(pk2.desc)+'</div>';
     if(MECHS[pk2.id] && pk2.levels[0] && pk2.levels[0].demo)
       ph2+='<button class="mk mechhow" data-mech="'+pk2.id+'">'+icn("play",15)+' '+Tf("How {0} works", T(pk2.name))+'</button>';
@@ -2655,7 +2678,7 @@ function renderPicker(){
       var open=packLevelUnlocked(k, pk2.id);
       ph2+='<button class="pkbtn'+(mode==="pack"&&curPack===pi2&&packIdx===k?" cur":"")+(open?"":" lk")+'" data-p="'+pi2+'" data-k="'+k+'"><span>'+(k+1)+'</span><span class="pkd">'+(d2[k]?icn("check",11):(open?"":icn("lock",10)))+'</span></button>';
     }
-    ph2+='</div>'+keyLine();
+    ph2+='</div>';
     pg.innerHTML=""; pa.innerHTML=ph2;
   }
   // scroll: top of the view, or centre the current level's button in a grid
@@ -2667,6 +2690,7 @@ function renderPicker(){
   }
 }
 document.getElementById("packsArea").addEventListener("click", function(e){
+  if(e.target.closest(".kp-add")){ ensureAudio(); showUpsell("keys"); return; }
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var hw=e.target.closest(".mechhow");
   if(hw){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); showMechCard(hw.dataset.mech, true); return; }
@@ -2747,6 +2771,7 @@ document.getElementById("btnLangClose").addEventListener("click", function(){ ov
 document.getElementById("btnMenuKofi").addEventListener("click", function(){ ensureAudio(); try{ window.open(KOFI_URL,"_blank","noopener"); }catch(e){ location.href=KOFI_URL; } });
 document.getElementById("btnDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); loadDaily(0); });
 document.getElementById("archArea").addEventListener("click", function(e){
+  if(e.target.closest(".kp-add")){ ensureAudio(); showUpsell("keys"); return; }
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var nv=e.target.closest(".calarr");
   if(nv){ if(nv.disabled || !pickView || !pickView.cal) return; ensureAudio();
@@ -2780,14 +2805,23 @@ var upTarget=null, upBack=null;   // what a purchase should open, and where "Not
 /* mode "pro": the plain Pro offer (menu). With `unlock` (a locked level / past day):
    "Watch a quick video to play 8 locked levels" / "Or get Huemeld Pro..." / "Not now".
    `back` runs on "Not now" (e.g. the teaser's end returns to the pack's level list). */
+var upKeysOnly=false;
 function showUpsell(mode, unlock, back){
   if(entFull()) return;                                   // nothing left to sell
+  upKeysOnly = mode==="keys";
   var t=document.getElementById("upTitle"), d=document.getElementById("upDesc"),
       wa=document.getElementById("btnUpNoAds"), pr=document.getElementById("btnUpBuy"),
       or=document.getElementById("upOr"), list=document.querySelector("#ovUp .uplist");
   var nb=nativeBridge();
   upTarget = unlock || null; upBack = back || null;
   pendingUnlock = (unlock && nb && nb.rewarded) ? unlock : null;   // rewarded only exists in the app
+  if(upKeysOnly){
+    t.innerHTML=icn("key",20)+" "+T("More keys");
+    d.textContent=Tf("Watch a quick video to get {0} more keys?", UNLOCK_BATCH); d.style.display="";
+    wa.innerHTML=icn("play",16)+" "+T("Watch a video"); wa.style.display = (nb && nb.rewarded) ? "" : "none";
+    or.style.display="none"; list.style.display="none"; pr.style.display="none";
+    ovUp.classList.add("show"); return;
+  }
   if(unlock){
     var day = unlock.off!=null;
     t.innerHTML=icn("lock",20)+" "+T(day ? "Locked puzzle" : "Locked level");
@@ -2807,11 +2841,12 @@ document.getElementById("btnMenuPro").addEventListener("click", function(){ ensu
 /* the modal's secondary button is now "watch a rewarded video -> unlock a batch" */
 document.getElementById("btnUpNoAds").addEventListener("click", function(){
   ensureAudio();
-  var u=pendingUnlock; if(!u) return;
+  var u=pendingUnlock, ko=upKeysOnly; if(!u && !ko) return;
   var nb=nativeBridge();
   if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
   toast(T("Loading a video…"));
   nb.rewarded(function(ok, why){
+    if(ok && ko){ setKeys(keyCount()+UNLOCK_BATCH); upKeysOnly=false; ovUp.classList.remove("show"); renderPicker(); toast(Tf("{0} keys added", UNLOCK_BATCH)); return; }
     if(ok){ setKeys(keyCount()+UNLOCK_BATCH); pendingUnlock=null; upTarget=null; upBack=null; ovUp.classList.remove("show");
       spendKey(u);
       toast(Tf("{0} keys earned - 1 used here, {1} left", UNLOCK_BATCH, keyCount()));
@@ -2821,7 +2856,7 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   });
 });
 document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
-  var bk=upBack; upBack=null; upTarget=null; pendingUnlock=null;
+  var bk=upBack; upBack=null; upTarget=null; pendingUnlock=null; upKeysOnly=false;
   if(bk){ bk(); return; }
   // "Not now" on the offer that the win card's "Unlock next level" opened: don't strand the
   // player on the win card - take them back to that pack's level list
