@@ -2799,7 +2799,10 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
     else if(why!=="busy") toast(T("Not unlocked - the video didn't finish"));
   });
 });
-document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show"); });
+document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
+  // "Not now" on the offer that the win card's "Unlock next level" opened: don't strand the
+  // player on the win card - take them back to that pack's level list
+  if(mode==="pack" && solved && ovWin.classList.contains("show")){ ovWin.classList.remove("show"); pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); } });
 ovMech=document.getElementById("ovMech");
 document.getElementById("btnMechOk").addEventListener("click", function(){ ensureAudio();
   if(mechCur) markMechSeen(mechCur); mechCur=null;
@@ -2831,7 +2834,7 @@ document.getElementById("btnReset").addEventListener("click", function(){ ensure
 function winNext(){
   if(mode==="daily"){
     if(dailyOff){ var d=dateAgo(dailyOff); ovWin.classList.remove("show"); pickView={cal:calView(d)}; renderPicker(); ovPick.classList.add("show"); }
-    else loadLevel(li);
+    else { ovWin.classList.remove("show"); pickView=null; renderPicker(); ovPick.classList.add("show"); }   // "Back to levels" = the level picker, not the campaign
   }
   else if(mode==="pack"){
     if(packIdx+1<PACKS[curPack].levels.length) loadPackLevel(curPack, packIdx+1);   // locked: a key, or the unlock offer
