@@ -159,6 +159,14 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .keyline b{ color:var(--ink); }
 .picktop{ display:flex; align-items:center; justify-content:space-between; margin:-6px -8px 6px; }
 .picktop:empty{ display:none; }
+#pkgrid:empty{ display:none; }
+/* sub-views: the title sits centred between the top bar and what follows (14px each side) */
+#ovPick .panel:not([data-view="hub"]) .picktop{ margin-bottom:14px; }
+#ovPick .panel[data-view="pack"] #pickTitle{ margin-bottom:14px; }
+#ovPick .panel[data-view="cal"] #pickTitle{ margin-bottom:2px; }
+#ovPick .panel[data-view="ch"] #pickTitle{ margin-bottom:2px; }
+#ovPick .panel[data-view="ch"] #pkgrid, #ovPick .panel[data-view="ch"] #pkgrid > .pkgrid{ margin-top:0; }
+#packsArea > .mechhow:first-child{ margin-top:0; }
 .picktop .mk.pickback{ width:42px; height:42px; padding:0; margin:0; border-radius:13px; display:flex; align-items:center; justify-content:center; }
 .keypill{ display:inline-flex; align-items:center; gap:12px; height:40px; padding:0 6px 0 12px; border-radius:20px;
   background:var(--card); color:var(--ink); border:2.5px solid var(--line); box-shadow:0 3px 0 var(--shadow);
@@ -2597,6 +2605,8 @@ function renderPicker(){
   var root=!pickView, h="";
   var pg=document.getElementById("pkgrid"), pa=document.getElementById("packsArea");
   document.getElementById("pickTop").innerHTML="";   // sub-views fill it (back + keys)
+  var pkPanel=ovPick.querySelector(".panel");   // which view is showing (spacing is tuned per view)
+  if(pkPanel) pkPanel.dataset.view = root ? "hub" : pickView.cal ? "cal" : pickView.ch!=null ? "ch" : "pack";
   // hub-only rows
   var db=document.getElementById("btnDaily"), stk=dailyStreak();
   db.innerHTML = icn("star",16)+" "+T("Daily Puzzle")+(dd[todayKey()] ? " "+icn("check",15) : "") + (stk>1 ? '  <span style="color:#e2603f">'+icn("flame",16)+stk+"</span>" : "");
