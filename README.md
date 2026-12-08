@@ -13,6 +13,9 @@ mock-up. Pure static (no build step); served by GitHub Pages with `.nojekyll`.
   the baked-in image data (`portrait-data.js`, `img-data.js`).
 - `directions/asteroidz.jsx` — the playable Asteroids port embedded on the homepage.
 - `games/` — game write-up pages (`asteroids`, `marblz`, `soviet-scoot`) and assets.
+- `slice-it/` — Slice It!, a prototype for a PhD course project: a flat palm (webcam) or a phone held as
+  the plane slices a cube, prism or pyramid, and the cross-section shows live. Single self-contained
+  `index.html`; the camera and the phone link need the HTTPS address.
 - `carom/` — 1v1 slingshot duel. Drag to pull your circle back and release to fire
   it; time crawls while you aim but the hold is on a leash, and every launch costs
   a cooldown. Neither side may cross halfway, so nobody chases. Single
