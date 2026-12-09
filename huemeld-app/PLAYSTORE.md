@@ -83,7 +83,7 @@ In Android Studio:
   - [ ] Android 15/16 device or emulator: the top bar and bottom buttons sit clear of the status bar and gesture bar (edge-to-edge).
   - [ ] Settings shows **Huemeld Pro** (localized price), **Restore Purchases** and **Privacy choices**; buy Pro (license tester) → everything unlocks; after a reinstall, **Restore** brings it back.
   - [ ] Past the 5-level teaser in a pack, or a past day in **Daily Calendar** → **Watch for 8 keys** → that puzzle opens, 7 keys left; the next locked one opens for a key.
-  - [ ] Settings → **Rate Huemeld ★** → the Play Store opens on Huemeld's listing.
+  - [ ] Settings → **Rate Huemeld** → the Play Store opens on Huemeld's listing.
   - [ ] **Review prompt** (Google Play In-App Review, via `@capacitor-community/in-app-review`): asks once total solves reach 15 (then 60, 150, every 200 more), ~1 s after the win card of a level solved without a hint, at most once per 60 days, never within a minute of a video. Google only shows the card in builds installed **from Play** (internal testing / internal app sharing), never in a debug build from Android Studio, and it rations it per user, so "nothing appeared" is often normal. To check: Chrome → `chrome://inspect` → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint.
 
 ## 8. Store listing
