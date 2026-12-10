@@ -191,7 +191,6 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .pickcard .pcprog{ margin-left:auto; font-size:12px; font-weight:800; color:var(--ink-soft); white-space:nowrap; padding-left:8px; }
 .mk.pickback, .mk.pickx{ height:44px; padding:0 18px; font-size:14px; background:var(--card); color:var(--ink); }
 #ovMech,#ovDemoEnd,#ovLang{ position:fixed; border-radius:0; background:rgba(10,7,16,.9); }
-#ovLang{ z-index:41; }   /* also opened from Settings: sits above it */
 #ovLang .panel{ max-width:300px; }
 #ovLang .mk{ width:100%; }
 .langrow{ display:flex; align-items:center; justify-content:space-between; background:var(--card); color:var(--ink); }
@@ -241,6 +240,7 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 /* Settings sits in the top right corner; How to play is the game's own ? button (bottom right), lifted above the menu */
 #btnMenuSet{ position:absolute; top:calc(14px + var(--safe-area-inset-top, env(safe-area-inset-top))); right:calc(14px + var(--safe-area-inset-right, env(safe-area-inset-right))); width:44px; height:44px; padding:0; }
 body.menuopen .helpfab{ z-index:31; height:44px; }
+#btnMenuLang{ position:absolute; left:calc(14px + var(--safe-area-inset-left, env(safe-area-inset-left))); bottom:calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom))); height:44px; padding:0 14px; display:inline-flex; align-items:center; gap:7px; }
 .tip{ width:var(--bw); text-align:center; font-size:11.5px; font-weight:700; color:var(--ink-soft); margin-top:10px; line-height:1.5; }
 .tip b{ color:var(--ink); }
 .cdots{ display:flex; gap:6px; justify-content:center; margin-top:14px; }
@@ -278,7 +278,6 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .vol:disabled{ opacity:.4; }
 #ovSet .panel{ width:min(330px,88%); padding:22px 24px; max-height:92vh; overflow-y:auto; }
 #ovSet .setrow{ margin-top:14px; min-height:30px; }
-#ovSet .setrow:first-of-type{ margin-top:6px; }
 #ovSet #btnFull{ width:100%; height:52px; padding:0 12px; margin-top:20px; }
 /* the rarely used things: one line of small text links */
 .setlinks{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 16px; margin-top:14px; }
@@ -288,10 +287,11 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .setcred.show{ display:block; }
 .setcred a{ color:inherit; }
 /* close sits on the title row, top left, like the level list */
-#ovSet .picktop{ position:relative; z-index:1; margin-bottom:-36px; }
+#ovSet .picktop{ position:relative; z-index:1; margin:0 0 -42px; }
+#ovSet h2{ line-height:42px; margin-bottom:20px; }
+#ovSet h2 + .setrow{ margin-top:0; }
 #ovSet .panel{ padding-bottom:16px; }
-#btnSetLang{ height:34px; padding:0 11px; font-size:14px; display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; }
-.setrow .setlbl{ display:inline-flex; align-items:center; gap:7px; }
+
 /* color-blind glyph on dots */
 /* the outline is a ring of text-shadows OUTSIDE the letter: a centred text-stroke eats into
    the glyph (and paint-order on HTML text isn't reliable on iOS), which made small letters mush */
@@ -330,6 +330,7 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
     <div class="toast" id="toast"></div>
     <div class="ov show" id="ovMenu">
       <button class="mkk" id="btnMenuSet" aria-label="Settings"></button>
+      <button class="mkk" id="btnMenuLang" aria-label="Language"></button>
       <div class="mminner">
         <div class="mmlogo"><span>H</span><span>u</span><span>e</span><span>m</span><span>e</span><span>l</span><span>d</span></div>
         <button class="mk" id="btnMenuPlay" style="background:#ffd15c">▶ Play</button>
@@ -409,7 +410,6 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
       <div class="panel">
         <div class="picktop"><button class="mk pickx" id="btnSetClose" aria-label="Close"></button><span></span></div>
         <h2 data-t="Settings">Settings</h2>
-        <div class="setrow"><span class="setlbl" id="lblSetLang">Language</span><button class="mkk" id="btnSetLang">English</button></div>
         <div class="setrow"><span data-t="Dark theme">Dark theme</span><button class="tgl" id="tglTheme" aria-pressed="true"><i></i></button></div>
         <div class="setrow"><span data-t="Color-blind labels">Color-blind labels</span><button class="tgl" id="tglCB" aria-pressed="false"><i></i></button></div>
         <div class="setrow" id="rowHintAsk" style="display:none"><span data-t="Ask before hint videos">Ask before hint videos</span><button class="tgl" id="tglHintAsk" aria-pressed="true"><i></i></button></div>
@@ -2790,8 +2790,7 @@ function applyLang(){
   applyIconButtons();
   var wn=document.getElementById("btnWinNext"); if(wn) wn.innerHTML=T("Next")+" "+icn("arrowR",15);
   var sk=document.getElementById("demoskip"); if(sk) sk.innerHTML=T("Skip tutorial")+" "+icn("arrowR",13);
-  var lb=document.getElementById("btnSetLang"); if(lb) lb.innerHTML=(LANG==="tr"?"Türkçe":"English")+icn("arrowR",12);
-  var ll=document.getElementById("lblSetLang"); if(ll) ll.innerHTML=icn("globe",17)+T("Language");
+  var lb=document.getElementById("btnMenuLang"); if(lb){ lb.innerHTML=icn("globe",17)+(LANG==="tr"?"Türkçe":"English"); lb.setAttribute("aria-label", T("Language")); }
   var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
   [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
   refreshProLabels();
@@ -2820,7 +2819,7 @@ function renderLangList(){
       +'<span>'+L.name+'</span><span class="lgcheck">'+icn("check",16)+'</span></button>';
   }).join("");
 }
-document.getElementById("btnSetLang").addEventListener("click", function(){ ensureAudio(); renderLangList(); ovLang.classList.add("show"); });
+document.getElementById("btnMenuLang").addEventListener("click", function(){ ensureAudio(); renderLangList(); ovLang.classList.add("show"); });
 document.getElementById("langList").addEventListener("click", function(e){
   var b=e.target.closest(".langrow"); if(!b) return;
   ensureAudio(); ovLang.classList.remove("show"); setLang(b.dataset.lang);
