@@ -155,6 +155,10 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .cday.na{ visibility:hidden; pointer-events:none; }
 .cday.fut{ opacity:.25; box-shadow:none; cursor:default; pointer-events:none; }
 .calsum{ font-family:var(--font-d); font-size:12px; font-weight:600; color:var(--ink-soft); margin-top:8px; }
+.stk{ color:#c8451f; margin-left:4px; white-space:nowrap; }
+.stk svg{ vertical-align:-0.18em; margin-right:1px; }
+.calsum.calstk{ margin-top:3px; }
+.calsum.calstk .stk{ margin:0 3px 0 0; }
 .keyline{ font-family:var(--font-d); font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-top:9px; }
 .keyline b{ color:var(--ink); }
 .picktop{ display:flex; align-items:center; justify-content:space-between; margin:-6px -8px 6px; }
@@ -682,6 +686,15 @@ var TR = {
   "Daily solved":"Günlük çözüldü",                                  /* 116 */
   "Archive daily solved!":"Arşiv günlüğü çözüldü!",                 /* 117 */
   "{0}-day streak!":"{0} günlük seri!",                             /* 118 */
+  "Best: {0}":"En iyi: {0}",
+  "Streak {0} · Best {1}":"Seri {0} · En iyi {1}",
+  "Keep your streak?":"Serin korunsun mu?",
+  "You missed yesterday. Watch a quick video to keep your {0}-day streak.":"Dün oynamadın. {0} günlük serini korumak için kısa bir video izle.",
+  "You missed yesterday. Keep your {0}-day streak?":"Dün oynamadın. {0} günlük serin korunsun mu?",
+  "Keep my streak":"Serimi koru",
+  "Or get Huemeld Pro and keep streaks without videos":"Ya da Huemeld Pro al, serini videosuz koru",
+  "{0}-day streak kept":"{0} günlük seri korundu",
+  "Streak not kept - the video didn't finish":"Seri korunmadı - video bitmedi",
   "see you tomorrow!":"yarın görüşürüz!",                           /* 119 */
   "Chapter unlocked: {0}!":"Bölüm açıldı: {0}!",                    /* 120 */
   "That's the last level - more coming!":"Bu son bölüm, dahası geliyor!", /* 121 */
@@ -898,12 +911,26 @@ function keyOf(d){ return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); 
 function dateAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); return d; }
 function todayKey(){ return keyOf(new Date()); }
 /* consecutive solved days ending today (or yesterday, if today's not done yet) */
-function dailyStreak(){
-  var dd=lsJSON("hm_flow2_daily");
-  var d=new Date(), n=0;
-  if(!dd[keyOf(d)]) d.setDate(d.getDate()-1);
-  while(dd[keyOf(d)]){ n++; d.setDate(d.getDate()-1); }
-  return n;
+/* DAILY STREAK: days whose daily was solved ON that day (hm_flow2_streak), plus days kept
+   with a video or Pro after a miss. Past days solved later from the calendar don't count.
+   (First run of this version: every day already solved counts, so no one loses a streak.) */
+(function(){ if(localStorage.getItem("hm_flow2_streak")==null) localStorage.setItem("hm_flow2_streak", JSON.stringify(lsJSON("hm_flow2_daily"))); })();
+function streakDays(){ return lsJSON("hm_flow2_streak"); }
+function runEndingAt(d, sd){ sd=sd||streakDays(); d=new Date(d.getTime()); var n=0; while(sd[keyOf(d)]){ n++; d.setDate(d.getDate()-1); } return n; }
+function dailyStreak(){   // alive until today ends: counts back from today, or from yesterday if today isn't solved yet
+  var sd=streakDays(), d=new Date();
+  if(!sd[keyOf(d)]) d.setDate(d.getDate()-1);
+  return runEndingAt(d, sd);
+}
+function bestStreak(){ return Math.max(+(localStorage.getItem("hm_flow2_beststreak")||0), dailyStreak()); }
+function saveBestStreak(){ localStorage.setItem("hm_flow2_beststreak", ""+bestStreak()); }
+function markStreakDay(k){ var sd=streakDays(); sd[k]=1; localStorage.setItem("hm_flow2_streak", JSON.stringify(sd)); saveBestStreak(); }
+/* a streak of 2+ days that broke only because YESTERDAY was missed can be kept (today only) */
+function streakRepair(){
+  var sd=streakDays(), y=dateAgo(1);
+  if(sd[keyOf(y)]) return null;
+  var was=runEndingAt(dateAgo(2), sd);
+  return was>=2 ? {miss:keyOf(y), was:was} : null;
 }
 function dailyIndexFor(d){ if(!DAILY.length) return 0; var n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000); return ((n%DAILY.length)+DAILY.length)%DAILY.length; }
 /* THE DAILY CALENDAR: one puzzle per date since launch day (2026-11-01), never repeating.
@@ -1978,8 +2005,10 @@ function checkWin(quiet){
   var backBtn = function(){ wn.textContent=T("Back to levels"); };
   if(mode==="daily"){
     var dd=lsJSON("hm_flow2_daily"); dd[dailyKey||keyOf(dateAgo(dailyOff))]=1; localStorage.setItem("hm_flow2_daily", JSON.stringify(dd));
-    var stk2=dailyStreak();
-    var suf = stk2>1 ? " - "+Tf("{0}-day streak!", stk2) : (dailyOff?"":" - "+T("see you tomorrow!"));
+    if(!dailyOff) markStreakDay(dailyKey||todayKey());
+    var stk2=dailyStreak(), bst=bestStreak();
+    var suf = dailyOff ? "" : stk2>1 ? " - "+Tf("{0}-day streak!", stk2)+(bst>stk2 ? " "+Tf("Best: {0}", bst) : "") : " - "+T("see you tomorrow!");
+    refreshDailyButtons();
     document.getElementById("winMsg").textContent=(dailyOff?T("Archive daily solved!"):T("Daily solved"))+suf;
     wn.style.display="";
     if(dailyOff) wn.innerHTML=icn("cal",16)+" "+T("Back to calendar"); else backBtn();
@@ -2630,6 +2659,16 @@ function keyLine(){
   var n=keyCount();
   return '<div class="keyline">'+icn("key",14)+" "+(n ? Tf("<b>{0}</b> keys - a key opens any locked puzzle", n) : T("Tap a locked puzzle to unlock it with a quick video"))+'</div>';
 }
+/* "★ Daily Puzzle ✓ 🔥5": today's check + the running streak */
+function dailyLabel(){
+  var stk=dailyStreak();
+  return icn("star",16)+" "+T("Daily Puzzle")+(lsJSON("hm_flow2_daily")[todayKey()] ? " "+icn("check",15) : "")
+    +(stk>=1 ? ' <span class="stk">'+icn("flame",16)+stk+"</span>" : "");
+}
+function refreshDailyButtons(){
+  var m=document.getElementById("btnMenuDaily"); if(m) m.innerHTML=dailyLabel();
+  var d=document.getElementById("btnDaily"); if(d) d.innerHTML=dailyLabel();
+}
 function calView(d){ d=d||new Date(); return {y:d.getFullYear(), m:d.getMonth()}; }
 function renderPicker(){
   var done=lsJSON("hm_flow2_done"), nd=0;
@@ -2645,8 +2684,8 @@ function renderPicker(){
   var pkPanel=ovPick.querySelector(".panel");   // which view is showing (spacing is tuned per view)
   if(pkPanel) pkPanel.dataset.view = root ? "hub" : pickView.cal ? "cal" : pickView.ch!=null ? "ch" : "pack";
   // hub-only rows
-  var db=document.getElementById("btnDaily"), stk=dailyStreak();
-  db.innerHTML = icn("star",16)+" "+T("Daily Puzzle")+(dd[todayKey()] ? " "+icn("check",15) : "") + (stk>1 ? '  <span style="color:#e2603f">'+icn("flame",16)+stk+"</span>" : "");
+  var db=document.getElementById("btnDaily");
+  db.innerHTML = dailyLabel();
   db.style.display = root ? "" : "none";
   var ab=document.getElementById("btnArch");
   ab.style.display = root ? "" : "none";
@@ -2707,7 +2746,8 @@ function renderPicker(){
       ah+='<button class="cday'+(off===0?" today":"")+(solvedD?" dn":"")+(open?"":" lk")+(mode==="daily"&&dailyOff===off?" cur":"")+'" data-ago="'+off+'"><span>'+dn+'</span><span class="pkd">'
         +(solvedD?icn("check",10):(open?"":icn("lock",9)))+'</span></button>';
     }
-    ah+='</div><div class="calsum">'+Tf("{0}/{1} solved this month", nDone, nOpen)+'</div>';
+    ah+='</div><div class="calsum">'+Tf("{0}/{1} solved this month", nDone, nOpen)
+      +'</div>'+(bestStreak() ? '<div class="calsum calstk"><span class="stk">'+icn("flame",13)+'</span>'+Tf("Streak {0} · Best {1}", dailyStreak(), bestStreak())+'</div>' : '');
     document.getElementById("archArea").innerHTML=ah;
     pg.innerHTML=""; pa.innerHTML="";
   } else if(pickView.ch!=null){
@@ -2765,7 +2805,7 @@ document.getElementById("btnPickClose").addEventListener("click", function(){ ov
 /* ---------- main menu: home screen at boot, the home button brings it back ---------- */
 var ovMenu=document.getElementById("ovMenu"), firstRun=false;
 function showMenu(){ hideToast(); if(winTid){ clearTimeout(winTid); winTid=0; } if(demoing) stopDemo(); if(ovDemoEnd) ovDemoEnd.classList.remove("show");
-  ovWin.classList.remove("show"); ovPick.classList.remove("show"); ovMenu.classList.add("show"); document.body.classList.add("menuopen"); updateProEntry(); }
+  ovWin.classList.remove("show"); ovPick.classList.remove("show"); ovMenu.classList.add("show"); document.body.classList.add("menuopen"); updateProEntry(); refreshDailyButtons(); }
 function hideMenu(){ ovMenu.classList.remove("show"); document.body.classList.remove("menuopen"); }
 document.body.classList.add("menuopen");   // the menu is up when the page opens
 updateProEntry();                           // show the Go Pro entry at boot (native app, non-owners)
@@ -2773,9 +2813,9 @@ document.getElementById("btnHome").innerHTML=icn("home",17);
 /* icon buttons: real SVG icon + translated label (label "" = icon only) */
 var ICONBTN={
   btnPick:["list","levels"], btnSet:["gear",""], btnPrev:["arrowL",""], btnNext:["arrowR",""],
-  btnMenuPlay:["play","Play"], btnMenuDaily:["star","Daily Puzzle"], btnMenuLevels:["list","Levels"],
+  btnMenuPlay:["play","Play"], btnMenuLevels:["list","Levels"],
   btnMenuSet:["gear",""], btnMenuPro:["spark","Go Pro"], btnMenuKofi:["coffee","Support Huemeld"],
-  btnContinue:["play","Continue"], btnDaily:["star","Daily Puzzle"], btnMechWatch:["play","Watch how it works"],
+  btnContinue:["play","Continue"], btnMechWatch:["play","Watch how it works"],
   btnDemo:["play","Show me"], btnDemoAgain:["reset","Watch again"],   // btnUpBuy/btnFull labels carry the localized price - set by refreshProLabels()
   btnUndo:["undo","Undo"], btnReset:["reset","Reset"], btnHint:["bulb","Hint"]
 };
@@ -2793,7 +2833,7 @@ function applyLang(){
   var lb=document.getElementById("btnMenuLang"); if(lb){ lb.innerHTML=icn("globe",17)+(LANG==="tr"?"Türkçe":"English"); lb.setAttribute("aria-label", T("Language")); }
   var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
   [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
-  refreshProLabels();
+  refreshProLabels(); refreshDailyButtons();
   try{ relabel(); }catch(e){}
   try{ syncToggles(); }catch(e){}
   try{ if(document.getElementById("ovPick").classList.contains("show")) renderPicker(); }catch(e){}
@@ -2809,7 +2849,17 @@ document.getElementById("btnMenuPlay").addEventListener("click", function(){
     if(willDemo) setTimeout(playDemo, 400);
     else document.getElementById("ovHelp").classList.add("show");
   } });
-document.getElementById("btnMenuDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); loadDaily(0); });
+/* opening TODAY's daily: first offer to keep a streak that broke yesterday (once per missed day) */
+function playToday(go){
+  var r=streakRepair();
+  if(r && localStorage.getItem("hm_flow2_streakask")!==r.miss){ showUpsell("streak", null, go, r); return; }
+  go();
+}
+function keepStreak(r){
+  markStreakDay(r.miss); localStorage.setItem("hm_flow2_streakask", r.miss);
+  toast(Tf("{0}-day streak kept", dailyStreak())); refreshDailyButtons();
+}
+document.getElementById("btnMenuDaily").addEventListener("click", function(){ ensureAudio(); playToday(function(){ hideMenu(); loadDaily(0); }); });
 document.getElementById("btnMenuLevels").addEventListener("click", function(){ ensureAudio(); pickView=null; hideToast(); renderPicker(); ovPick.classList.add("show"); });
 var LANGS=[{code:"en", name:"English"},{code:"tr", name:"Türkçe"}];
 var ovLang=document.getElementById("ovLang");
@@ -2826,7 +2876,7 @@ document.getElementById("langList").addEventListener("click", function(e){
 });
 document.getElementById("btnLangClose").addEventListener("click", function(){ ovLang.classList.remove("show"); });
 document.getElementById("btnMenuKofi").addEventListener("click", function(){ ensureAudio(); try{ window.open(KOFI_URL,"_blank","noopener"); }catch(e){ location.href=KOFI_URL; } });
-document.getElementById("btnDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); loadDaily(0); });
+document.getElementById("btnDaily").addEventListener("click", function(){ ensureAudio(); playToday(function(){ hideMenu(); ovPick.classList.remove("show"); loadDaily(0); }); });
 document.getElementById("archArea").addEventListener("click", function(e){
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var nv=e.target.closest(".calarr");
@@ -2861,14 +2911,27 @@ var upTarget=null, upBack=null;   // what a purchase should open, and where "Not
 /* mode "pro": the plain Pro offer (menu). With `unlock` (a locked level / past day):
    "Watch a quick video to play 8 locked levels" / "Or get Huemeld Pro..." / "Not now".
    `back` runs on "Not now" (e.g. the teaser's end returns to the pack's level list). */
-var upKeysOnly=false;
-function showUpsell(mode, unlock, back){
-  if(entFull()) return;                                   // nothing left to sell
-  upKeysOnly = mode==="keys";
+var upKeysOnly=false, upStreak=null;   // upStreak: {miss,was} while the "keep your streak" offer is up
+function showUpsell(mode, unlock, back, streak){
   var t=document.getElementById("upTitle"), d=document.getElementById("upDesc"),
       wa=document.getElementById("btnUpNoAds"), pr=document.getElementById("btnUpBuy"),
       or=document.getElementById("upOr"), list=document.querySelector("#ovUp .uplist");
   var nb=nativeBridge();
+  upStreak=null;
+  if(mode==="streak"){
+    // keep a streak: a video, or free with Pro (and on the web, where nothing is sold)
+    upStreak=streak; upKeysOnly=false; upTarget=null; pendingUnlock=null; upBack=back||null;
+    var free=entFull(), vid=!free && nb && nb.rewarded;
+    t.innerHTML='<span class="stk">'+icn("flame",22)+'</span> '+T("Keep your streak?");
+    d.textContent = Tf(free||!vid ? "You missed yesterday. Keep your {0}-day streak?" : "You missed yesterday. Watch a quick video to keep your {0}-day streak.", streak.was); d.style.display="";
+    wa.innerHTML = free ? icn("flame",16)+" "+T("Keep my streak") : icn("play",16)+" "+T("Watch a video");
+    wa.style.display = (free||vid) ? "" : "none";
+    or.textContent=T("Or get Huemeld Pro and keep streaks without videos"); or.style.display = free ? "none" : "";
+    pr.style.display = free ? "none" : ""; list.style.display="none";
+    ovUp.classList.add("show"); return;
+  }
+  if(entFull()) return;                                   // nothing left to sell
+  upKeysOnly = mode==="keys";
   upTarget = unlock || null; upBack = back || null;
   pendingUnlock = (unlock && nb && nb.rewarded) ? unlock : null;   // rewarded only exists in the app
   if(upKeysOnly){
@@ -2897,8 +2960,21 @@ document.getElementById("btnMenuPro").addEventListener("click", function(){ ensu
 /* the modal's secondary button is now "watch a rewarded video -> unlock a batch" */
 document.getElementById("btnUpNoAds").addEventListener("click", function(){
   ensureAudio();
-  var u=pendingUnlock, ko=upKeysOnly; if(!u && !ko) return;
   var nb=nativeBridge();
+  if(upStreak){
+    var sr=upStreak, go=upBack;
+    var done=function(){ upStreak=null; upBack=null; ovUp.classList.remove("show"); keepStreak(sr); if(go) go(); };
+    if(entFull()){ done(); return; }
+    if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
+    toast(T("Loading a video…"));
+    nb.rewarded(function(ok, why){
+      if(ok && upStreak===sr) done();
+      else if(!ok && why==="unavailable") toast(T("No video available right now - try again in a moment"));
+      else if(!ok && why!=="busy") toast(T("Streak not kept - the video didn't finish"));
+    });
+    return;
+  }
+  var u=pendingUnlock, ko=upKeysOnly; if(!u && !ko) return;
   if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
   toast(T("Loading a video…"));
   nb.rewarded(function(ok, why){
@@ -2913,6 +2989,7 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
 });
 document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
   var bk=upBack; upBack=null; upTarget=null; pendingUnlock=null; upKeysOnly=false;
+  if(upStreak){ localStorage.setItem("hm_flow2_streakask", upStreak.miss); upStreak=null; }   // not asked again for that day
   if(bk){ bk(); return; }
   // "Not now" on the offer that the win card's "Unlock next level" opened: don't strand the
   // player on the win card - take them back to that pack's level list
@@ -2928,7 +3005,8 @@ document.getElementById("btnMechWatch").addEventListener("click", function(){ en
 document.getElementById("btnUpBuy").addEventListener("click", function(){
   var nb=nativeBridge();
   if(!nb || !nb.buyFull){ toast(T("Available in the app")); return; }
-  nb.buyFull(function(ok){ if(ok){ var tg=upTarget; upTarget=null; upBack=null; if(window.__applyEnt) window.__applyEnt({full:1}); ovUp.classList.remove("show"); updateProEntry(); toast(T("✦ Huemeld Pro unlocked - thank you!")); renderPicker(); if(tg) openTarget(tg); } else toast(T("Purchase not completed")); });
+  nb.buyFull(function(ok){ if(ok){ var tg=upTarget, sr=upStreak, go=upBack; upTarget=null; upBack=null; upStreak=null;
+    if(sr){ if(window.__applyEnt) window.__applyEnt({full:1}); ovUp.classList.remove("show"); updateProEntry(); keepStreak(sr); renderPicker(); if(go) go(); return; } if(window.__applyEnt) window.__applyEnt({full:1}); ovUp.classList.remove("show"); updateProEntry(); toast(T("✦ Huemeld Pro unlocked - thank you!")); renderPicker(); if(tg) openTarget(tg); } else toast(T("Purchase not completed")); });
 });
 document.getElementById("pkgrid").addEventListener("click", function(e){
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
