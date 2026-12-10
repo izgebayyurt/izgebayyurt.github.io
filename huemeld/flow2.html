@@ -191,6 +191,7 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .pickcard .pcprog{ margin-left:auto; font-size:12px; font-weight:800; color:var(--ink-soft); white-space:nowrap; padding-left:8px; }
 .mk.pickback, .mk.pickx{ height:44px; padding:0 18px; font-size:14px; background:var(--card); color:var(--ink); }
 #ovMech,#ovDemoEnd,#ovLang{ position:fixed; border-radius:0; background:rgba(10,7,16,.9); }
+#ovLang{ z-index:41; }   /* also opened from Settings: sits above it */
 #ovLang .panel{ max-width:300px; }
 #ovLang .mk{ width:100%; }
 .langrow{ display:flex; align-items:center; justify-content:space-between; background:var(--card); color:var(--ink); }
@@ -211,8 +212,7 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .dailyrow #btnDaily{ flex:1 1 auto; min-width:0; }
 .dailyrow #btnArch{ flex:0 0 58px; padding:0; display:flex; align-items:center; justify-content:center; }
 /* hub: the close button shares the title's row */
-#ovPick .panel[data-view="hub"] .picktop{ position:relative; z-index:1; margin-bottom:-36px; pointer-events:none; }
-#ovPick .panel[data-view="hub"] .picktop > *{ pointer-events:auto; }
+#ovPick .panel[data-view="hub"] .picktop{ position:relative; z-index:1; margin-bottom:-36px; }
 #ovPick .panel[data-view="hub"] #pickTitle{ margin-bottom:6px; }
 #ovPick .panel[data-view="hub"] #pkgrid{ margin-top:14px; }
 @media (max-width:360px){ #ovPick .panel[data-view="hub"] #pickTitle{ font-size:19px; line-height:29px; } .dailyrow .mk{ font-size:16px; } }
@@ -236,16 +236,11 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .mmlogo span:nth-child(5){color:#3d8bdf} .mmlogo span:nth-child(6){color:#9b62d6}
 .mmlogo span:nth-child(7){color:#a8703f}
 #ovMenu .mk{ width:100%; height:64px; margin-top:12px; padding:0 12px; font-size:18px; }
-/* the secondary things sit in one quiet row of small buttons under the three that start a game */
-.mmrow{ display:flex; gap:12px; justify-content:center; margin-top:22px; }
-#ovMenu .mmrow .mk{ width:54px; height:50px; margin:0; padding:0; font-size:15px; border-radius:14px; background:var(--card); color:var(--ink);
-  display:flex; align-items:center; justify-content:center; gap:7px; }
-#ovMenu .mmrow .mk svg{ width:20px; height:20px; }
-#ovMenu .mmrow #btnMenuHelp{ font-size:21px; font-weight:700; }
-#ovMenu .mmrow #btnMenuLang{ width:auto; padding:0 15px; }
 #ovMenu .mk.mmquiet{ width:auto; height:42px; margin-top:18px; padding:0 18px; font-size:15px; background:none; border-color:transparent; box-shadow:none; color:var(--ink); }
 #ovMenu .mk.mmquiet:active{ transform:none; opacity:.6; }
-body.menuopen .helpfab{ display:none; }
+/* Settings sits in the top right corner; How to play is the game's own ? button (bottom right), lifted above the menu */
+#btnMenuSet{ position:absolute; top:calc(14px + var(--safe-area-inset-top, env(safe-area-inset-top))); right:calc(14px + var(--safe-area-inset-right, env(safe-area-inset-right))); width:44px; height:44px; padding:0; }
+body.menuopen .helpfab{ z-index:31; height:44px; }
 .tip{ width:var(--bw); text-align:center; font-size:11.5px; font-weight:700; color:var(--ink-soft); margin-top:10px; line-height:1.5; }
 .tip b{ color:var(--ink); }
 .cdots{ display:flex; gap:6px; justify-content:center; margin-top:14px; }
@@ -292,7 +287,11 @@ body.menuopen .helpfab{ display:none; }
 .setcred{ display:none; margin-top:6px !important; font-size:11px !important; color:var(--ink-soft); line-height:1.6 !important; }
 .setcred.show{ display:block; }
 .setcred a{ color:inherit; }
-#ovSet #btnSetClose{ margin-top:16px; }
+/* close sits on the title row, top left, like the level list */
+#ovSet .picktop{ position:relative; z-index:1; margin-bottom:-36px; }
+#ovSet .panel{ padding-bottom:16px; }
+#btnSetLang{ height:34px; padding:0 11px; font-size:14px; display:inline-flex; align-items:center; gap:5px; flex:0 0 auto; }
+.setrow .setlbl{ display:inline-flex; align-items:center; gap:7px; }
 /* color-blind glyph on dots */
 /* the outline is a ring of text-shadows OUTSIDE the letter: a centred text-stroke eats into
    the glyph (and paint-order on HTML text isn't reliable on iOS), which made small letters mush */
@@ -330,16 +329,12 @@ body.menuopen .helpfab{ display:none; }
     </div>
     <div class="toast" id="toast"></div>
     <div class="ov show" id="ovMenu">
+      <button class="mkk" id="btnMenuSet" aria-label="Settings"></button>
       <div class="mminner">
         <div class="mmlogo"><span>H</span><span>u</span><span>e</span><span>m</span><span>e</span><span>l</span><span>d</span></div>
         <button class="mk" id="btnMenuPlay" style="background:#ffd15c">▶ Play</button>
         <button class="mk" id="btnMenuDaily" style="background:#c9f0c0">★ Daily Puzzle</button>
         <button class="mk" id="btnMenuLevels" style="background:#bfe3ff">☰ Levels</button>
-        <div class="mmrow">
-          <button class="mk" id="btnMenuSet" aria-label="Settings">⚙</button>
-          <button class="mk" id="btnMenuHelp" aria-label="How to play">?</button>
-          <button class="mk" id="btnMenuLang" aria-label="Language">Türkçe</button>
-        </div>
         <button class="mk mmquiet" id="btnMenuPro" style="display:none">✦ Go Pro</button>
         <button class="mk mmquiet" id="btnMenuKofi" style="display:none">♥ Support Huemeld</button>
       </div>
@@ -412,7 +407,9 @@ body.menuopen .helpfab{ display:none; }
     </div>
     <div class="ov" id="ovSet">
       <div class="panel">
+        <div class="picktop"><button class="mk pickx" id="btnSetClose" aria-label="Close"></button><span></span></div>
         <h2 data-t="Settings">Settings</h2>
+        <div class="setrow"><span class="setlbl" id="lblSetLang">Language</span><button class="mkk" id="btnSetLang">English</button></div>
         <div class="setrow"><span data-t="Dark theme">Dark theme</span><button class="tgl" id="tglTheme" aria-pressed="true"><i></i></button></div>
         <div class="setrow"><span data-t="Color-blind labels">Color-blind labels</span><button class="tgl" id="tglCB" aria-pressed="false"><i></i></button></div>
         <div class="setrow" id="rowHintAsk" style="display:none"><span data-t="Ask before hint videos">Ask before hint videos</span><button class="tgl" id="tglHintAsk" aria-pressed="true"><i></i></button></div>
@@ -431,7 +428,6 @@ body.menuopen .helpfab{ display:none; }
         <a href="https://uppbeat.io/t/lloom/vashon" target="_blank" rel="noopener">Vashon</a> ·
         <a href="https://uppbeat.io/t/lloom/childhood-afternoons" target="_blank" rel="noopener">Childhood Afternoons</a> ·
         <a href="https://uppbeat.io/t/lloom/simple-mornings" target="_blank" rel="noopener">Simple Mornings</a></p>
-        <button class="mk" id="btnSetClose" data-t="Done">Done</button>
       </div>
     </div>
     <div class="ov" id="ovHelp">
@@ -2794,8 +2790,10 @@ function applyLang(){
   applyIconButtons();
   var wn=document.getElementById("btnWinNext"); if(wn) wn.innerHTML=T("Next")+" "+icn("arrowR",15);
   var sk=document.getElementById("demoskip"); if(sk) sk.innerHTML=T("Skip tutorial")+" "+icn("arrowR",13);
-  var lb=document.getElementById("btnMenuLang"); if(lb) lb.innerHTML=icn("globe",16)+" "+(LANG==="tr"?"Türkçe":"English");
-  [["btnMenuSet","Settings"],["btnMenuHelp","How to play"],["btnMenuLang","Language"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el) el.setAttribute("aria-label", T(a[1])); });
+  var lb=document.getElementById("btnSetLang"); if(lb) lb.innerHTML=(LANG==="tr"?"Türkçe":"English")+icn("arrowR",12);
+  var ll=document.getElementById("lblSetLang"); if(ll) ll.innerHTML=icn("globe",17)+T("Language");
+  var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
+  [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
   refreshProLabels();
   try{ relabel(); }catch(e){}
   try{ syncToggles(); }catch(e){}
@@ -2814,8 +2812,6 @@ document.getElementById("btnMenuPlay").addEventListener("click", function(){
   } });
 document.getElementById("btnMenuDaily").addEventListener("click", function(){ ensureAudio(); hideMenu(); loadDaily(0); });
 document.getElementById("btnMenuLevels").addEventListener("click", function(){ ensureAudio(); pickView=null; hideToast(); renderPicker(); ovPick.classList.add("show"); });
-document.getElementById("btnMenuSet").addEventListener("click", function(){ ensureAudio(); openSettings(); });
-document.getElementById("btnMenuHelp").addEventListener("click", function(){ ensureAudio(); document.getElementById("ovHelp").classList.add("show"); });
 var LANGS=[{code:"en", name:"English"},{code:"tr", name:"Türkçe"}];
 var ovLang=document.getElementById("ovLang");
 function renderLangList(){
@@ -2824,7 +2820,7 @@ function renderLangList(){
       +'<span>'+L.name+'</span><span class="lgcheck">'+icn("check",16)+'</span></button>';
   }).join("");
 }
-document.getElementById("btnMenuLang").addEventListener("click", function(){ ensureAudio(); renderLangList(); ovLang.classList.add("show"); });
+document.getElementById("btnSetLang").addEventListener("click", function(){ ensureAudio(); renderLangList(); ovLang.classList.add("show"); });
 document.getElementById("langList").addEventListener("click", function(e){
   var b=e.target.closest(".langrow"); if(!b) return;
   ensureAudio(); ovLang.classList.remove("show"); setLang(b.dataset.lang);
@@ -3147,10 +3143,12 @@ function syncToggles(){
   var vs=document.getElementById("volSlide"); if(vs) vs.value = soundOn ? Math.round(volume*100) : 0;
   var ms=document.getElementById("musicSlide"); if(ms) ms.value = musicOn ? Math.round(musicVolume*100) : 0; }
 function openSettings(){ syncToggles(); document.getElementById("setCred").classList.remove("show"); ovSet.classList.add("show"); }
-document.getElementById("btnSet").addEventListener("click", openSettings);
+document.getElementById("btnSet").addEventListener("click", function(){ ensureAudio(); openSettings(); });
+document.getElementById("btnMenuSet").addEventListener("click", function(){ ensureAudio(); openSettings(); });
 document.getElementById("btnCredits").addEventListener("click", function(){ var c=document.getElementById("setCred"); c.classList.toggle("show");
   if(c.classList.contains("show")) try{ c.scrollIntoView({block:"nearest"}); }catch(e){} });
 document.getElementById("btnSetClose").addEventListener("click", function(){ ovSet.classList.remove("show"); });
+ovSet.addEventListener("click", function(e){ if(e.target===ovSet) ovSet.classList.remove("show"); });   // tap the backdrop
 document.getElementById("tglTheme").addEventListener("click", function(){ theme = theme==="dark"?"light":"dark"; localStorage.setItem("hm_flow2_theme",theme); applyTheme(); renderDots(); syncToggles(); });
 (function(){ var vs=document.getElementById("volSlide"); if(!vs) return;
   vs.addEventListener("input", function(){ var v=(+vs.value||0)/100, on=v>0;
