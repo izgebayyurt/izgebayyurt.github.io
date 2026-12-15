@@ -168,6 +168,7 @@ function setTube(m, a, b, r) {
 function makeView(style) {   // style: 'shaded' | 'line'
   const group = new THREE.Group(); scene.add(group);
   const edgeMat = new THREE.MeshStandardMaterial({ color: C.ink, roughness: 0.6 });
+  const hidMat = new THREE.MeshBasicMaterial({ color: C.clay });
   const edges = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(tubeGeo, edgeMat); m.castShadow = style === 'shaded'; group.add(m); return m; });
   const body = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ color: C.clay, roughness: 0.65, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
   body.castShadow = true; body.visible = style === 'shaded'; group.add(body);
@@ -181,15 +182,28 @@ function makeView(style) {   // style: 'shaded' | 'line'
   const lineMat = new THREE.MeshBasicMaterial({ color: C.idle, depthTest: false });
   const outline = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(tubeGeo, lineMat); m.renderOrder = 3; group.add(m); return m; });
   return {
-    group, planeMat, rim,
+    group, planeMat, rim, bodyMat: body.material, body,
     setSolid(S) {
-      edges.forEach((m, i) => { if (S.edges[i]) setTube(m, S.v[S.edges[i][0]], S.v[S.edges[i][1]], style === 'shaded' ? 0.016 : 0.02); else m.visible = false; });
+      // in the line drawing, edges on the far side are drawn faint, as in a textbook figure
+      const mid = t3.set(0, 0, 0); S.v.forEach((q) => mid.add(q)); mid.multiplyScalar(1 / S.v.length);
+      const back = S.faces.map((f) => {
+        const c = new THREE.Vector3(); f.forEach((k) => c.add(S.v[k])); c.multiplyScalar(1 / f.length);
+        const nf = new THREE.Vector3().subVectors(S.v[f[1]], S.v[f[0]]).cross(new THREE.Vector3().subVectors(S.v[f[2]], S.v[f[0]]));
+        if (nf.dot(new THREE.Vector3().subVectors(c, mid)) < 0) nf.negate();
+        return nf.dot(new THREE.Vector3().subVectors(camGoal, c)) < 0;
+      });
+      edges.forEach((m, i) => {
+        if (!S.edges[i]) { m.visible = false; return; }
+        const [a, b] = S.edges[i], hidden = style === 'line' && S.faces.every((f, fi) => !(f.includes(a) && f.includes(b)) || back[fi]);
+        m.material = hidden ? hidMat : edgeMat;
+        setTube(m, S.v[a], S.v[b], style === 'shaded' ? 0.016 : hidden ? 0.011 : 0.02);
+      });
       const pos = [];
       for (const f of S.faces) for (let i = 1; i < f.length - 1; i++) for (const k of [f[0], f[i], f[i + 1]]) pos.push(S.v[k].x, S.v[k].y, S.v[k].z);
       body.geometry.dispose(); body.geometry = new THREE.BufferGeometry();
       body.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.geometry.computeVertexNormals();
     },
-    setPlane(p, n) { plane.position.copy(p); plane.quaternion.setFromUnitVectors(FWD, n); },
+    setPlane(p, n) { plane.position.copy(n).multiplyScalar(p.dot(n)); plane.quaternion.setFromUnitVectors(FWD, n); },   // same plane, drawn centred on the solid so the disc always spans the cut
     setSection(pts, color, show) {
       section.visible = !!(show && pts);
       outline.forEach((m) => (m.visible = false));
@@ -203,6 +217,7 @@ function makeView(style) {   // style: 'shaded' | 'line'
   };
 }
 const views = { shaded: makeView('shaded'), line: makeView('line') };
+views.line.body.castShadow = false;
 
 /* ───────────── Slicing and naming ───────────── */
 function slice(S, p, n) {
@@ -352,11 +367,8 @@ function setSolid(k) {
   document.querySelectorAll('#solids button').forEach((b) => b.classList.toggle('on', b.dataset.s === k));
 }
 function layout() {
-  const both = st.mode === 'predict' && st.round === 0;
-  views.shaded.group.visible = st.mode === 'practice' || both;
+  views.shaded.group.visible = st.mode === 'practice';
   views.line.group.visible = st.mode === 'predict';
-  views.shaded.group.position.x = both ? -2.3 : 0; views.line.group.position.x = both ? 2.3 : 0;
-  camGoal.set(0, 1.2, both ? 10.6 : 7.6);
   $('solids').classList.toggle('off', !(st.mode === 'predict' || PRACTICE[st.step].free));
   $('dots').innerHTML = st.mode === 'practice' ? PRACTICE.map((_, i) => `<i class="${i <= st.step ? 'on' : ''}"></i>`).join('') : '';
   goBtn.style.display = st.mode === 'predict' ? 'block' : 'none'; goBtn.textContent = st.locked ? 'Next' : 'Reveal';
@@ -366,7 +378,7 @@ function goStep(i) { st.step = i; st.hold = 0; st.done = 0; if (i < 5) setSolid(
 function setMode(m) {
   st.mode = m; st.locked = false; st.round = 0;
   document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
-  if (m === 'practice') goStep(0); else { setSolid('cube'); say('One sets the plane. One says the shape. Press space.'); layout(); }
+  if (m === 'practice') goStep(0); else { views.line.body.visible = true; views.line.bodyMat.opacity = 0.5; setSolid('cube'); say('One sets the plane. One says the shape. Press space.'); layout(); }
 }
 function reveal() {
   if (st.mode !== 'predict') return;
@@ -423,6 +435,7 @@ renderer.setAnimationLoop((now) => {
     v.setPlane(p, n); v.setSection(cut && cut.pts, color, showCut);
     v.planeMat.opacity += ((lost && !st.locked ? 0.07 : 0.24) - v.planeMat.opacity) * k;
   }
+  if (views.line.body.visible) { views.line.bodyMat.opacity -= dt * 0.22; if (views.line.bodyMat.opacity <= 0) views.line.body.visible = false; }
   drawFace(showCut && cut ? cut.flat : null, hex(color));
   camera.position.lerp(camGoal, 1 - Math.exp(-dt * 5)); camera.lookAt(0, -0.1, 0);
   renderer.render(scene, camera);
