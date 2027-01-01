@@ -27,12 +27,12 @@
 :root{
   /* dark is the default */
   --paper:#17131f; --card:#2a2438; --ink:#efe7d6; --ink-soft:#9a92a6; --line:#141019; --shadow:rgba(0,0,0,.45);
-  --grid:rgba(255,255,255,.07); --bgdot:rgba(255,255,255,.03); --veil:rgba(23,19,31,.92);
+  --grid:rgba(255,255,255,.07); --bgdot:rgba(255,255,255,.03); --veil:rgba(23,19,31,.92); --good:#6fd07f;
   --font-d:'Fredoka',sans-serif; --font-u:'Nunito',sans-serif;
 }
 :root[data-theme="light"]{
   --paper:#f3ead6; --card:#fdf8ec; --ink:#2c2733; --ink-soft:#7a7284; --line:#2c2733; --shadow:rgba(44,39,51,.35);
-  --grid:rgba(44,39,51,.12); --bgdot:rgba(44,39,51,.055); --veil:rgba(243,234,214,.9);
+  --grid:rgba(44,39,51,.12); --bgdot:rgba(44,39,51,.055); --veil:rgba(243,234,214,.9); --good:#26743a;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -64,6 +64,10 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .covbar{ width:86px; height:9px; border:2px solid var(--line); border-radius:99px; background:var(--paper); overflow:hidden; }
 .covbar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#57c268,#8fd39b); transition:width .18s; }
 .cov{ font-size:11.5px; font-weight:800; color:var(--ink-soft); letter-spacing:.5px; }
+/* a solved board: no pop-up. The line under the level name says so, and the button row turns into Next */
+.winmsg{ display:none; height:16px; margin-top:3px; font-family:var(--font-d); font-weight:700; font-size:13.5px; line-height:16px; color:var(--good); }   /* .covwrap's height, fixed: a second line spills into the gap above the board instead of pushing it down */
+body.won .winmsg{ display:block; animation:wonin .3s ease-out both; }
+body.won .covwrap{ display:none; }
 .boardwrap{ position:relative; width:var(--bw); }
 .board{
   position:relative; width:100%; aspect-ratio:1;
@@ -270,6 +274,13 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .actionbar .mkk{ height:44px; }
 #btnUndo{ padding:0 18px; font-size:15px; }
 #btnUndo[disabled]{ opacity:.45; }
+.actionbar .winnext{ display:none; height:44px; border-width:2.5px; border-radius:11px; box-shadow:0 3px 0 var(--shadow); margin:0; padding:0 34px; font-size:17px; white-space:nowrap; }
+body.won .actionbar .winnext{ display:block; animation:wonin .3s ease-out both; }
+body.won #btnUndo, body.won #btnHint{ display:none !important; }   /* !important: updateHintUI sets display inline */
+body.won #btnReset .lbl{ display:none; }
+body.won #btnReset{ width:52px; padding:0; }
+@keyframes wonin{ from{ opacity:0; } to{ opacity:1; } }
+@media (max-height:620px){ body.won:not(.menuopen) .helpfab{ display:none; } }   /* short screens: "?" would sit on top of Next */
 /* settings toggles */
 .setrow{ display:flex; align-items:center; justify-content:space-between; gap:20px; margin:12px 2px 0; font-family:var(--font-d); font-weight:600; font-size:15px; }
 .tgl{ width:52px; height:30px; border:2.5px solid var(--line); border-radius:999px; background:var(--paper); box-shadow:inset 0 1px 2px rgba(0,0,0,.25); cursor:pointer; padding:0; position:relative; flex:0 0 auto; }
@@ -321,6 +332,7 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
     <div style="text-align:center">
       <div class="lvname" id="lvName">Level 1</div>
       <div class="covwrap"><div class="covbar"><i id="covfill"></i></div><div class="cov" id="cov">0/25</div></div>
+      <div class="winmsg" id="winMsg" role="status"></div>
     </div>
     <button class="mkk" id="btnNext">→</button>
   </div>
@@ -358,13 +370,6 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
         <p id="mechBlurb" class="mechblurb"></p>
         <button class="mk" id="btnMechWatch">▶ Watch how it works</button>
         <button class="mk" id="btnMechOk" style="background:var(--card);color:var(--ink)" data-t="Got it">Got it</button>
-      </div>
-    </div>
-    <div class="ov" id="ovWin">
-      <div class="panel">
-        <h2>Solved!</h2>
-        <p id="winMsg">Every cell painted.</p>
-        <button class="mk" id="btnWinNext">Next →</button>
       </div>
     </div>
     <div class="ov" id="ovPick">
@@ -465,6 +470,7 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
     <button class="mkk" id="btnUndo" title="Undo last move">↶ Undo</button>
     <button class="mkk" id="btnHint" title="Reveal a pipe">Hint</button>
     <button class="mkk" id="btnReset" title="Reset level">↻ Reset</button>
+    <button class="mk winnext" id="btnWinNext">Next →</button>
   </div>
   <button class="mkk demoskip" id="demoskip">Skip tutorial ▸</button>
 
@@ -510,7 +516,7 @@ var TR = {
   "Reset":"Sıfırla",                                                /* 14 */
   "Skip tutorial":"Eğitimi atla",                                  /* 15 */
   // - win / continue -
-  "Solved!":"Çözüldü!",                                             /* 16 */
+  "Solved":"Çözüldü",                                               /* 16 */
   "Every cell painted.":"Bütün noktalar boyandı",                       /* 17 */
   "Next":"İleri",                                                   /* 18 */
   "Continue":"Devam et",                                            /* 19 */
@@ -682,10 +688,7 @@ var TR = {
   "Privacy choices aren't needed in your region":"Bölgende gizlilik tercihi gerekmiyor",
   "Chapter {0} · {1}":"Bölüm {0} · {1}",                            /* 114 */
   // - win messages -
-  "Whole board covered.":"Tüm tahta kaplandı.",                     /* 115 */
-  "Daily solved":"Günlük çözüldü",                                  /* 116 */
-  "Archive daily solved!":"Arşiv günlüğü çözüldü!",                 /* 117 */
-  "{0}-day streak!":"{0} günlük seri!",                             /* 118 */
+  "{0}-day streak":"{0} günlük seri",                               /* 118 */
   "Best: {0}":"En iyi: {0}",
   "Streak {0} · Best {1}":"Seri {0} · En iyi {1}",
   "Keep your streak?":"Serin korunsun mu?",
@@ -695,10 +698,10 @@ var TR = {
   "Or get Huemeld Pro and keep streaks without videos":"Ya da Huemeld Pro al, serini videosuz koru",
   "{0}-day streak kept":"{0} günlük seri korundu",
   "Streak not kept - the video didn't finish":"Seri korunmadı - video bitmedi",
-  "see you tomorrow!":"yarın görüşürüz!",                           /* 119 */
-  "Chapter unlocked: {0}!":"Bölüm açıldı: {0}!",                    /* 120 */
-  "That's the last level - more coming!":"Bu son bölüm, dahası geliyor!", /* 121 */
-  "{0} - pack complete!":"{0} - paket tamamlandı!",                    /* 122 */
+  "See you tomorrow":"Yarın görüşürüz",                             /* 119 */
+  "Chapter unlocked: {0}":"Bölüm açıldı: {0}",                      /* 120 */
+  "That was the last level":"Bu son bölümdü",   /* 121 */
+  "Pack complete":"Paket tamamlandı",                      /* 122 */
   "New mechanic: {0}":"Yeni mekanik: {0}",                          /* 123 */
   // - picker -
   "Levels · {0}/{1}":"Bölümler · {0}/{1}",                          /* 124 */
@@ -816,7 +819,7 @@ function packLevelUnlocked(k, pid){
    always free; Pro (and legacy Remove-Ads) opens everything. Batches unlocked the old
    way (hm_flow2_adunlock_<pack>) still count. */
 function keyCount(){ return Math.max(0, Math.floor(+(localStorage.getItem("hm_flow2_keys")||0)||0)); }
-function setKeys(n){ localStorage.setItem("hm_flow2_keys", ""+Math.max(0,n)); }
+function setKeys(n){ localStorage.setItem("hm_flow2_keys", ""+Math.max(0,n)); if(winPaint) winPaint(); }   // a solved board's Next shows the key count
 function keyUnlocks(){ return lsJSON("hm_flow2_unlocks"); }
 function keysMatter(){ return !(UNLOCK_ALL || entFull() || entNoAds()); }
 function dayUnlocked(off){
@@ -861,9 +864,9 @@ var board=document.getElementById("board"), canvas=document.getElementById("path
     dotL=document.getElementById("dotlayer"),
     gridL=document.getElementById("gridlayer"), covEl=document.getElementById("cov"),
     lvNameEl=document.getElementById("lvName"), toastEl=document.getElementById("toast"),
-    ovWin=document.getElementById("ovWin"), ovPick=document.getElementById("ovPick");
+    ovPick=document.getElementById("ovPick");
 
-var winTid=0, dailyKey=null;   // pending "Solved!" card (shown ~1.25 s after the win)
+var winTid=0, dailyKey=null;   // what follows a win ~1.25 s later: the store's rating sheet, or a pack's unlock offer
 var li=Math.min(Math.max(0, +(localStorage.getItem("hm_flow2_i")||0) || 0), LEVELS.length-1);   // corrupt value -> 0, not NaN
 var N=5, ems=[], tgts=[], junctions=[], drag=null, solved=false, toastTid=0;
 var walls=[], wallSet={}, gates=[];
@@ -1172,10 +1175,14 @@ function applyLevel(L){
     var comp=COMPS[p[0]]||[];
     comp.forEach(function(pc){ ems.push({col:pc, r:p[1], c:p[2], legs:[], lock:ti, max:1}); });
   });
-  ovWin.classList.remove("show"); ovPick.classList.remove("show");
+  setWon(null); ovPick.classList.remove("show");
   buildGrid(); renderDots(); renderPaths(); updateUndoUI(); updateHintUI();
 }
 // set the level-name label for the current mode (also used when switching language)
+/* the solved state of the screen. `paint` writes the line under the level name and the Next
+   button; it's kept so a language switch can rewrite them. null = an unsolved board. */
+var winPaint=null;
+function setWon(paint){ winPaint=paint; document.body.classList.toggle("won", !!paint); if(paint) paint(); }
 function relabel(){
   if(!lvNameEl) return;
   if(mode==="pack" && PACKS[curPack]) lvNameEl.textContent=T(PACKS[curPack].name)+" · "+(packIdx+1)+"/"+PACKS[curPack].levels.length;
@@ -1187,7 +1194,6 @@ function loadLevel(i){
   var ch=chapterOf(want);
   if(!chapterUnlocked(ch)){
     var prev=CHAPTERS[ch-1];
-    ovWin.classList.remove("show");   // e.g. "Next" from the win card: drop the card so the message shows
     toast(Tf("{0} is locked - solve {1} more in {2} to unlock", T(CHAPTERS[ch].name), (chapterNeed(ch-1)-solvedInChapter(ch-1)), T(prev.name)));
     return;
   }
@@ -1999,19 +2005,18 @@ function checkWin(quiet){
   if(demoing) return;   // the ghost demo celebrates but earns nothing - no progress, no overlay
   solveCount++; localStorage.setItem("hm_flow2_solves",""+solveCount);
   var askReview=reviewDue(), teaserEnd=null;
-  var wn=document.getElementById("btnWinNext");
-  document.querySelector("#ovWin h2").innerHTML=T("Solved!")+" "+icn("spark",20);
+  var wn=document.getElementById("btnWinNext"), wm=document.getElementById("winMsg");
   var nextBtn = function(){ wn.innerHTML=T("Next")+" "+icn("arrowR",15); };
   var backBtn = function(){ wn.textContent=T("Back to levels"); };
   if(mode==="daily"){
     var dd=lsJSON("hm_flow2_daily"); dd[dailyKey||keyOf(dateAgo(dailyOff))]=1; localStorage.setItem("hm_flow2_daily", JSON.stringify(dd));
     if(!dailyOff) markStreakDay(dailyKey||todayKey());
-    var stk2=dailyStreak(), bst=bestStreak();
-    var suf = dailyOff ? "" : stk2>1 ? " - "+Tf("{0}-day streak!", stk2)+(bst>stk2 ? " "+Tf("Best: {0}", bst) : "") : " - "+T("see you tomorrow!");
+    var old=!!dailyOff, stk2=dailyStreak(), bst=bestStreak();
     refreshDailyButtons();
-    document.getElementById("winMsg").textContent=(dailyOff?T("Archive daily solved!"):T("Daily solved"))+suf;
-    wn.style.display="";
-    if(dailyOff) wn.innerHTML=icn("cal",16)+" "+T("Back to calendar"); else backBtn();
+    setWon(function(){
+      wm.textContent = T("Solved")+(old ? "" : " · "+(stk2>1 ? Tf("{0}-day streak", stk2)+(bst>stk2 ? " · "+Tf("Best: {0}", bst) : "") : T("See you tomorrow")));
+      if(old) wn.innerHTML=icn("cal",16)+" "+T("Back to calendar"); else backBtn();
+    });
   } else if(mode==="pack"){
     var pk=PACKS[curPack];
     var pd=lsJSON("hm_flow2_packdone");
@@ -2019,27 +2024,26 @@ function checkWin(quiet){
     var lastOne = packIdx+1>=pk.levels.length;
     var nextLocked = !lastOne && !packLevelUnlocked(packIdx+1);
     if(nextLocked && !keyCount() && nativeBridge()) teaserEnd={pi:curPack, k:packIdx+1};
-    var wm = T(pk.name)+" · "+(packIdx+1)+"/"+pk.levels.length;
-    if(lastOne) wm = Tf("{0} - pack complete!", T(pk.name));
-    document.getElementById("winMsg").textContent = wm;
-    wn.style.display="";
-    if(lastOne) backBtn();
-    else if(nextLocked) wn.innerHTML = keyCount() ? T("Next")+" · "+icn("key",15)+" "+keyCount() : icn("lock",15)+" "+T("Unlock next level");
-    else nextBtn();
+    setWon(function(){
+      wm.textContent = lastOne ? T("Pack complete") : T("Solved");
+      if(lastOne) backBtn();
+      else if(nextLocked && !packLevelUnlocked(packIdx+1)) wn.innerHTML = keyCount() ? T("Next")+" · "+icn("key",15)+" "+keyCount() : icn("lock",15)+" "+T("Unlock next level");
+      else nextBtn();
+    });
   } else {
     var done=lsJSON("hm_flow2_done");
     var newly=!done[li]; done[li]=1; localStorage.setItem("hm_flow2_done", JSON.stringify(done));
-    var msg=T("Whole board covered.");
-    var myCh=chapterOf(li);
-    if(newly && myCh+1<CHAPTERS.length && solvedInChapter(myCh)===chapterNeed(myCh))
-      msg=Tf("Chapter unlocked: {0}!", T(CHAPTERS[myCh+1].name));
-    document.getElementById("winMsg").textContent = msg+(li+1<LEVELS.length ? "" : " "+T("That's the last level - more coming!"));
-    wn.style.display = li+1<LEVELS.length ? "" : "none"; nextBtn();
+    var myCh=chapterOf(li), lastLv=li+1>=LEVELS.length;
+    var opened = newly && myCh+1<CHAPTERS.length && solvedInChapter(myCh)===chapterNeed(myCh);
+    setWon(function(){
+      wm.textContent = opened ? Tf("Chapter unlocked: {0}", T(CHAPTERS[myCh+1].name)) : lastLv ? T("That was the last level") : T("Solved");
+      if(lastLv) backBtn(); else nextBtn();
+    });
   }
   if(winTid) clearTimeout(winTid);
-  winTid=setTimeout(function(){ winTid=0; if(!solved || ovMenu.classList.contains("show")) return;
+  winTid=setTimeout(function(){ winTid=0; if(!solved || boardHidden()) return;
     if(teaserEnd){ var tp=teaserEnd.pi; showUpsell("pro", teaserEnd, function(){ pickView={pk:tp}; renderPicker(); ovPick.classList.add("show"); }); return; }
-    ovWin.classList.add("show"); if(askReview) askForReview(); }, 1250);   // a reset or Home in the window cancels it
+    if(askReview) askForReview(); }, 1250);   // moving on, a reset or Home in the window cancels it
 }
 
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
@@ -2805,7 +2809,7 @@ document.getElementById("btnPickClose").addEventListener("click", function(){ ov
 /* ---------- main menu: home screen at boot, the home button brings it back ---------- */
 var ovMenu=document.getElementById("ovMenu"), firstRun=false;
 function showMenu(){ hideToast(); if(winTid){ clearTimeout(winTid); winTid=0; } if(demoing) stopDemo(); if(ovDemoEnd) ovDemoEnd.classList.remove("show");
-  ovWin.classList.remove("show"); ovPick.classList.remove("show"); ovMenu.classList.add("show"); document.body.classList.add("menuopen"); updateProEntry(); refreshDailyButtons(); }
+  ovPick.classList.remove("show"); ovMenu.classList.add("show"); document.body.classList.add("menuopen"); updateProEntry(); refreshDailyButtons(); }
 function hideMenu(){ ovMenu.classList.remove("show"); document.body.classList.remove("menuopen"); }
 document.body.classList.add("menuopen");   // the menu is up when the page opens
 updateProEntry();                           // show the Go Pro entry at boot (native app, non-owners)
@@ -2821,18 +2825,18 @@ var ICONBTN={
 };
 function applyIconButtons(){
   for(var id in ICONBTN){ var el=document.getElementById(id); if(!el) continue;
-    var lbl=ICONBTN[id][1]; el.innerHTML=icn(ICONBTN[id][0],16)+(lbl?" "+T(lbl):""); }
+    var lbl=ICONBTN[id][1]; el.innerHTML=icn(ICONBTN[id][0],16)+(lbl?'<span class="lbl"> '+T(lbl)+'</span>':""); }
 }
 /* re-skin the whole UI into the current language (static text + icon buttons + live views) */
 function applyLang(){
   document.querySelectorAll("[data-t]").forEach(function(el){ el.textContent=T(el.getAttribute("data-t")); });
   document.querySelectorAll("[data-th]").forEach(function(el){ el.innerHTML=T(el.getAttribute("data-th")); });
   applyIconButtons();
-  var wn=document.getElementById("btnWinNext"); if(wn) wn.innerHTML=T("Next")+" "+icn("arrowR",15);
+  if(winPaint) winPaint();
   var sk=document.getElementById("demoskip"); if(sk) sk.innerHTML=T("Skip tutorial")+" "+icn("arrowR",13);
   var lb=document.getElementById("btnMenuLang"); if(lb){ lb.innerHTML=icn("globe",17)+(LANG==="tr"?"Türkçe":"English"); lb.setAttribute("aria-label", T("Language")); }
   var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
-  [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
+  [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"],["btnReset","Reset"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
   refreshProLabels(); refreshDailyButtons();
   try{ relabel(); }catch(e){}
   try{ syncToggles(); }catch(e){}
@@ -2988,12 +2992,11 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
   });
 });
 document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
-  var bk=upBack; upBack=null; upTarget=null; pendingUnlock=null; upKeysOnly=false;
+  var bk=upBack, tgt=upTarget; upBack=null; upTarget=null; pendingUnlock=null; upKeysOnly=false;
   if(upStreak){ localStorage.setItem("hm_flow2_streakask", upStreak.miss); upStreak=null; }   // not asked again for that day
   if(bk){ bk(); return; }
-  // "Not now" on the offer that the win card's "Unlock next level" opened: don't strand the
-  // player on the win card - take them back to that pack's level list
-  if(mode==="pack" && solved && ovWin.classList.contains("show")){ ovWin.classList.remove("show"); pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); } });
+  // "Not now" on the offer that the solved board's "Unlock next level" opened: on to that pack's level list
+  if(tgt && mode==="pack" && solved && !boardHidden()){ pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); } });
 ovMech=document.getElementById("ovMech");
 document.getElementById("btnMechOk").addEventListener("click", function(){ ensureAudio();
   if(mechCur) markMechSeen(mechCur); mechCur=null;
@@ -3022,17 +3025,16 @@ document.getElementById("pkgrid").addEventListener("click", function(e){
 document.getElementById("btnPrev").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li-1); else if(mode==="pack") loadPackLevel(curPack, packIdx-1); });
 document.getElementById("btnNext").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li+1); else if(mode==="pack") loadPackLevel(curPack, packIdx+1); });
 document.getElementById("btnReset").addEventListener("click", function(){ ensureAudio(); var stuck=undoStack.length>0 && !solved && !demoing; if(mode==="daily") loadDaily(dailyOff); else if(mode==="pack") loadPackLevel(curPack, packIdx); else loadLevel(li); if(stuck) showEraseTip(null); });
-/* where the win card's Next goes */
+/* where Next goes on a solved board */
 function winNext(){
-  if(mode==="daily"){
-    if(dailyOff){ var d=dateAgo(dailyOff); ovWin.classList.remove("show"); pickView={cal:calView(d)}; renderPicker(); ovPick.classList.add("show"); }
-    else { ovWin.classList.remove("show"); pickView=null; renderPicker(); ovPick.classList.add("show"); }   // "Back to levels" = the level picker, not the campaign
-  }
+  var list=function(v){ pickView=v; renderPicker(); ovPick.classList.add("show"); };
+  if(mode==="daily") list(dailyOff ? {cal:calView(dateAgo(dailyOff))} : null);   // "Back to levels" = the level picker, not the campaign
   else if(mode==="pack"){
     if(packIdx+1<PACKS[curPack].levels.length) loadPackLevel(curPack, packIdx+1);   // locked: a key, or the unlock offer
-    else { ovWin.classList.remove("show"); pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); }
+    else list({pk:curPack});
   }
-  else loadLevel(li+1);
+  else if(li+1<LEVELS.length) loadLevel(li+1);
+  else list(null);
 }
 document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio(); winNext(); });
 
@@ -3048,8 +3050,8 @@ document.getElementById("btnUndo").addEventListener("click", function(){ ensureA
 function nativeBridge(){ return (typeof window!=="undefined" && window.HuemeldNative) ? window.HuemeldNative : null; }
 var solveCount=+(localStorage.getItem("hm_flow2_solves")||0);
 /* STORE REVIEW: the stores' own rating sheet (no custom "enjoying Huemeld?" gate - Apple
-   forbids those). Asked rarely, at a happy moment: on the win card of a level solved
-   WITHOUT a hint, once total solves reach 15, then 60, 150, then every 200 more; at
+   forbids those). Asked rarely, at a happy moment: on the just-solved board of a level
+   solved WITHOUT a hint, once total solves reach 15, then 60, 150, then every 200 more; at
    least 60 days apart and once per app session. A milestone missed (hint used, too
    soon) carries over to the next clean solve. The stores cap it further on their side. */
 var REVIEW_STEPS=[15,60,150], REVIEW_GAP=60*864e5, reviewAskedNow=false;
@@ -3064,7 +3066,7 @@ function reviewDue(){
 function askForReview(){
   var nb=nativeBridge();
   setTimeout(function(){
-    if(!nb || !nb.review || !solved || !ovWin.classList.contains("show")) return;   // moved on already: try another time
+    if(!nb || !nb.review || !solved || boardHidden()) return;   // moved on already: try another time
     if(!nb.review()) return;                                                          // e.g. a video just ended
     reviewAskedNow=true;
     localStorage.setItem("hm_flow2_rvask", ""+Date.now());
