@@ -27,17 +27,18 @@
 :root{
   /* dark is the default */
   --paper:#17131f; --card:#2a2438; --ink:#efe7d6; --ink-soft:#9a92a6; --line:#141019; --shadow:rgba(0,0,0,.45);
-  --grid:rgba(255,255,255,.07); --bgdot:rgba(255,255,255,.03); --veil:rgba(23,19,31,.92); --good:#6fd07f;
+  --grid:rgba(255,255,255,.07); --bgdot:rgba(255,255,255,.03); --veil:rgba(23,19,31,.92); --scrim:rgba(10,7,16,.92); --good:#6fd07f;
   --font-d:'Fredoka',sans-serif; --font-u:'Nunito',sans-serif;
 }
 :root[data-theme="light"]{
   --paper:#f3ead6; --card:#fdf8ec; --ink:#2c2733; --ink-soft:#7a7284; --line:#2c2733; --shadow:rgba(44,39,51,.35);
-  --grid:rgba(44,39,51,.12); --bgdot:rgba(44,39,51,.055); --veil:rgba(243,234,214,.9); --good:#26743a;
+  --grid:rgba(44,39,51,.12); --bgdot:rgba(44,39,51,.055); --veil:rgba(243,234,214,.9); --scrim:rgba(243,234,214,.95); --good:#26743a;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
-  --bw:min(94vw, 60vh, 540px);   /* one knob: the play column's width (board is square) */
+  --st:var(--safe-area-inset-top, env(safe-area-inset-top)); --sb:var(--safe-area-inset-bottom, env(safe-area-inset-bottom));
+  --bw:min(94vw, 60vh, 540px, 100vh - 248px - var(--st) - var(--sb));   /* one knob: the play column's width (board is square); the last part keeps every button on a short screen */
   background:var(--paper);
   background-image:radial-gradient(var(--bgdot) 1.2px, transparent 1.3px);
   background-size:22px 22px;
@@ -95,7 +96,7 @@ body.won .covwrap{ display:none; }
 @keyframes starPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.16); } }
 .dot.sq:not(.donept) .st{ display:inline-block; animation:starPulse 1.7s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce){ .dot.sq:not(.donept) .st{ animation:none; } }
-.dot.donept{ box-shadow:0 0 0 3px #fff, 0 0 0 5.5px var(--line), 0 0 12px 5px rgba(87,194,104,.6); }
+.dot.donept{ box-shadow:0 0 0 min(3px, var(--cell,70px)*.042) #fff, 0 0 0 min(5.5px, var(--cell,70px)*.077) var(--line), 0 0 12px 5px rgba(87,194,104,.6); }
 /* "not this color": a small shake; .asking shows the circle colors the star is made of */
 @keyframes nope{ 0%,100%{ transform:none; } 25%{ transform:translateX(-4px); } 75%{ transform:translateX(4px); } }
 .dot.nope{ animation:nope .12s linear 2; }
@@ -107,7 +108,7 @@ body.won .covwrap{ display:none; }
 .dot.bounce{ animation:dotBounce .42s cubic-bezier(.34,1.7,.6,1); }
 @keyframes starSpin{ to{ transform:rotate(360deg) } }
 .dot.winspin .st{ display:inline-block; animation:starSpin .7s linear infinite; }
-@keyframes dotWin{ 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+@keyframes dotWin{ 0%,100%{transform:scale(1)} 50%{transform:scale(.9)} }   /* inward: growing would push the ring past the board's edge */
 .discpop{ position:absolute; z-index:8; transform:translate(-50%,-50%); font-family:var(--font-d); font-weight:800; font-size:26px; white-space:nowrap; pointer-events:none; text-shadow:0 2px 9px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.6); animation:discPop 1.2s cubic-bezier(.2,.7,.3,1) forwards; }
 @keyframes discPop{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.4) } 16%{ opacity:1; transform:translate(-50%,-90%) scale(1.18) } 42%{ transform:translate(-50%,-112%) scale(1) } 100%{ opacity:0; transform:translate(-50%,-178%) scale(1) } }
 .dot.winspin{ animation:dotWin .7s ease-in-out infinite; }
@@ -156,8 +157,7 @@ body.won .covwrap{ display:none; }
 /* daily calendar: a Monday-first month grid */
 .calnav{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:12px auto 2px; max-width:300px; }
 .calnav .calm{ font-family:var(--font-d); font-weight:700; font-size:17px; color:var(--ink); }
-.calnav .calarr{ width:40px; height:36px; border:2.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
-  box-shadow:0 2px 0 var(--shadow); cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
+.calnav .calarr{ width:44px; height:40px; border:0; background:none; color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; touch-action:manipulation; }
 .calnav .calarr:disabled{ opacity:.3; cursor:default; }
 .calgrid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; max-width:300px; margin:8px auto 0; padding:4px 3px; }
 .calwd{ font-family:var(--font-d); font-weight:700; font-size:11px; color:var(--ink-soft); padding-bottom:2px; }
@@ -166,6 +166,7 @@ body.won .covwrap{ display:none; }
   display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; touch-action:manipulation; }
 .cday:active{ transform:translateY(2px); box-shadow:0 0 0 var(--shadow); }
 .cday .pkd{ font-size:9px; color:#2f7d3a; font-weight:800; height:10px; }
+.cday .pkd:empty, .pkbtn .pkd:empty{ display:none; }   /* no check or lock: the number sits in the middle */
 .cday.lk{ opacity:.62; } .cday.lk .pkd{ color:var(--ink-soft); }
 .cday.today{ background:#c9f0c0; color:#2c2733; }
 .cday.dn{ border-color:#2f7d3a; }
@@ -185,6 +186,7 @@ body.won .covwrap{ display:none; }
 #ovPick .panel:not([data-view="hub"]) .picktop{ margin-bottom:14px; }
 #ovPick .panel[data-view="pack"] #pickTitle{ margin-bottom:14px; }
 #ovPick .panel[data-view="cal"] #pickTitle{ margin-bottom:2px; }
+#ovPick .panel[data-view="cal"]{ width:min(350px, 92%); max-width:none; padding-left:22px; padding-right:22px; }
 #ovPick .panel[data-view="ch"] #pickTitle{ margin-bottom:2px; }
 #ovPick .panel[data-view="ch"] #pkgrid, #ovPick .panel[data-view="ch"] #pkgrid > .pkgrid{ margin-top:0; }
 #packsArea > .mechhow:first-child{ margin-top:0; }
@@ -211,14 +213,14 @@ body.won .covwrap{ display:none; }
 .pickcard .pcsub{ font-size:11px; color:var(--ink-soft); font-weight:600; line-height:1.3; }
 .pickcard .pcprog{ margin-left:auto; font-size:12px; font-weight:800; color:var(--ink-soft); white-space:nowrap; padding-left:8px; }
 .mk.pickback, .mk.pickx{ height:44px; padding:0 18px; font-size:14px; background:var(--card); color:var(--ink); }
-#ovLang{ position:fixed; border-radius:0; background:rgba(10,7,16,.9); }
+#ovLang{ position:fixed; border-radius:0; background:var(--scrim); }
 #ovLang .panel{ max-width:300px; }
 #ovLang .mk{ width:100%; }
 .langrow{ display:flex; align-items:center; justify-content:space-between; background:var(--card); color:var(--ink); }
 .langrow.cur{ background:#ffd15c; color:#2c2733; }
 .langrow .lgcheck{ opacity:0; }
 .langrow.cur .lgcheck{ opacity:1; }
-#ovSet{ position:fixed; border-radius:0; background:rgba(10,7,16,.92); }   /* full-screen fade: cover the top bar + nav, not just the board */
+#ovSet{ position:fixed; border-radius:0; background:var(--scrim); }   /* full-screen fade: cover the top bar + nav, not just the board */
 .mk.mechhow{ height:40px; padding:0 16px; font-size:13.5px; background:#bfe3ff; margin-top:8px; }
 /* hub action buttons: full card width, generous tap targets */
 #ovPick .panel > .mk{ width:100%; max-width:280px; height:58px; flex:0 0 auto; margin:10px auto 0; padding:0 12px; font-size:18px; }
@@ -232,8 +234,9 @@ body.won .covwrap{ display:none; }
 #ovPick .panel[data-view="hub"] #pickTitle{ margin-bottom:6px; }
 #ovPick .panel[data-view="hub"] #pkgrid{ margin-top:14px; }
 @media (max-width:360px){ #ovPick .panel[data-view="hub"] #pickTitle{ font-size:19px; line-height:29px; } .dailyrow .mk{ font-size:16px; } }
+@media (max-width:340px){ #ovPick .panel[data-view="hub"] .picktop{ margin-bottom:2px; } }   /* no room beside the ×: the title gets its own row */
 /* the Huemeld Pro upsell: full-screen, extra-dark backdrop */
-#ovUp,#ovHint{ position:fixed; border-radius:0; background:rgba(10,7,16,.93); }
+#ovUp,#ovHint{ position:fixed; border-radius:0; background:var(--scrim); }
 #ovUp .panel,#ovHint .panel{ max-width:320px; }
 #ovHint .hintor{ margin-top:18px; }
 .hintskip{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:11px; font-family:var(--font-d); font-weight:600; font-size:13.5px; color:var(--ink-soft); cursor:pointer; user-select:none; -webkit-user-select:none; }
@@ -266,9 +269,10 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .coachmix{ display:flex; gap:6px 12px; justify-content:center; align-items:center; margin-bottom:8px; min-height:0; flex-wrap:wrap; }
 .rules{ text-align:left; margin:4px auto 0; max-width:270px; }
 /* How to play: the rules scroll on a small phone, the two buttons always show */
-#ovHelp{ position:fixed; border-radius:0; background:rgba(10,7,16,.92); }
+#ovHelp{ position:fixed; border-radius:0; background:var(--scrim); }
 #ovHelp .panel{ width:min(340px,92%); max-width:none; max-height:94vh; display:flex; flex-direction:column; padding:20px 22px 18px; }
 #ovHelp .rules{ flex:0 1 auto; min-height:0; overflow-y:auto; touch-action:pan-y; }
+#ovHelp .rules.more{ -webkit-mask-image:linear-gradient(#000 calc(100% - 34px), transparent); mask-image:linear-gradient(#000 calc(100% - 34px), transparent); }   /* there's more below */
 #ovHelp .helpbtns{ display:flex; gap:10px; margin-top:14px; flex:0 0 auto; }
 #ovHelp .helpbtns .mk{ flex:1 1 0; min-width:0; height:50px; margin:0; padding:0 8px; font-size:14.5px; line-height:1.15; }
 .rules p{ margin:7px 0; font-size:14px; }
@@ -281,7 +285,6 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .ghost.dbl{ animation:ghostDbl .95s ease-in-out 3; }
 .ghost{ position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; left:0; top:0; border-radius:50%; background:rgba(255,255,255,.5); border:3px solid rgba(44,39,51,.55); box-shadow:0 3px 7px rgba(44,39,51,.32), inset 0 0 0 5px rgba(255,255,255,.35); z-index:9; pointer-events:none; display:none; opacity:0; transition:left .34s linear, top .34s linear, opacity .25s; }
 .ghost.show{ opacity:1; }
-@media (max-height:430px){ .notemsg{ font-size:10px; } }   /* a phone on its side: the board is small, so is the room between the arrows */
 /* practice boards: the caption takes the level name's place, Skip the button row's - so the
    board sits exactly where the real levels have it */
 .top{ position:relative; }
@@ -309,7 +312,15 @@ body.won #btnUndo, body.won #btnHint{ display:none !important; }   /* !important
 body.won #btnReset .lbl{ display:none; }
 body.won #btnReset{ width:52px; padding:0; }
 @keyframes wonin{ from{ opacity:0; } to{ opacity:1; } }
-@media (max-height:620px){ body.won:not(.menuopen) .helpfab{ display:none; } }   /* short screens: "?" would sit on top of Next */
+/* short phones: the play column moves up a little, clear of the "?" in the corner */
+@media (max-height:740px) and (max-width:480px){ body{ padding-bottom:calc(56px + var(--sb)); } }
+@media (max-width:360px){ .actionbar{ gap:7px; } .actionbar .mkk, #btnUndo{ padding:0 11px; font-size:14px; white-space:nowrap; } }
+/* a phone on its side (the web version): tighter rows, and the board takes the height that's left */
+@media (max-height:500px) and (orientation:landscape){
+  body{ --bw:calc(100vh - 166px - var(--st) - var(--sb)); }
+  .top{ padding-top:4px; margin-bottom:8px; } .lvbar{ margin-bottom:8px; } .actionbar{ margin-top:12px; }
+  .top, .lvbar, .actionbar{ width:max(var(--bw), 320px); }
+}
 /* settings toggles */
 .setrow{ display:flex; align-items:center; justify-content:space-between; gap:20px; margin:12px 2px 0; font-family:var(--font-d); font-weight:600; font-size:15px; }
 .tgl{ width:52px; height:30px; border:2.5px solid var(--line); border-radius:999px; background:var(--paper); box-shadow:inset 0 1px 2px rgba(0,0,0,.25); cursor:pointer; padding:0; position:relative; flex:0 0 auto; }
@@ -343,7 +354,9 @@ body.won #btnReset{ width:52px; padding:0; }
   text-shadow:.075em 0 0 var(--line), -.075em 0 0 var(--line), 0 .075em 0 var(--line), 0 -.075em 0 var(--line),
     .055em .055em 0 var(--line), -.055em .055em 0 var(--line), .055em -.055em 0 var(--line), -.055em -.055em 0 var(--line),
     0 .11em 0 var(--line); }
-/* color-blind squares: no ✦ - the color letter sits centred and big */
+/* color-blind squares: the letter is the big thing, the ✦ moves into the corner */
+.dot.sq.cbm .st{ position:absolute; top:5%; right:7%; } .dot.sq.cbm:not(.donept) .st{ color:rgba(20,16,25,.6); }
+.dot.sq.cbm .cb{ left:43%; top:57%; }
 .dot.prism2 .cb{ top:62%; }   /* prism: the letter of the blend it wants, at the centre of the triangle's inner area (its incentre) */
 </style>
 </head>
@@ -464,14 +477,14 @@ body.won #btnReset{ width:52px; padding:0; }
       <div class="panel">
         <h2 data-t="How to play">How to play</h2>
         <div class="coachmix" id="helpMix"></div>
-        <div class="rules">
+        <div class="rules" id="helpRules">
+          <p data-th="Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.">Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.</p>
           <p data-th="<b>Drag</b> from a circle to draw a line. Drag again to redraw it."><b>Drag</b> from a circle to draw a line. Drag again to redraw it.</p>
           <p data-th="When two lines <b>meet</b>, their colors <b>mix</b>.">When two lines <b>meet</b>, their colors <b>mix</b>.</p>
           <p data-th="Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.">Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.</p>
           <p data-th="<b>Double-tap a line</b> to cut it there, or <b>drag its end back</b> to pull it in."><b>Double-tap a line</b> to cut it there, or <b>drag its end back</b> to pull it in.</p>
           <p data-th="<b>Double-tap a circle</b> to <b>erase</b> its whole line."><b>Double-tap a circle</b> to <b>erase</b> its whole line.</p>
-          <p data-th="A <b>gate</b> only lets its own color pass.">A <b>gate</b> only lets its own color pass.</p>
-          <p data-th="Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.">Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.</p>
+          <p data-th="The line through a <b>gate</b> must match its color.">The line through a <b>gate</b> must match its color.</p>
         </div>
         <div class="helpbtns">
           <button class="mk" id="btnDemo" style="background:#e6d9ff" data-t="Practice boards">Practice boards</button>
@@ -560,7 +573,7 @@ var TR = {
   "<b>Drag</b> from a circle to draw a line. Drag again to redraw it.":"Çizgi çekmek için bir daireye dokun ve parmağını kaydır. Baştan çizmek için yeniden çek.", /* 48 */
   "When two lines <b>meet</b>, their colors <b>mix</b>.":"İki farklı renkteki çizgiler aynı noktada buluşunca karışırlar.", /* 49 */
   "Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.":"Her ✦ kareyi aydınlatmak için aynı renkteki bir çizgiyi içine çek. İhtiyacın olan rengi elde etmek için renkleri karıştırman gerekebilir.", /* 50 */
-  "A <b>gate</b> only lets its own color pass.":"Geçitlerden (küçük kareler) aynı renkteki çizgiler geçmelidir.", /* 51 */
+  "The line through a <b>gate</b> must match its color.":"Geçitlerden (küçük kareler) aynı renkteki çizgiler geçmelidir.", /* 51 */
   "Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.":"Her ✦ kareyi aydınlat ve <b>kazanmak</b> için tüm tahtayı kapla! Bağlanmamış çizgi bırakma.", /* 52 */
   // - toasts -
   "Available in the app":"Uygulamada mevcut",                       /* 63 */
@@ -671,7 +684,7 @@ var TR = {
   "Empty cells left. Draw again from the circle.":"Boş yerler kaldı. Daireden yeniden çiz.",
   "Make red and blue meet. They turn purple.":"Kırmızı ile maviyi buluştur. Mor olurlar.",
   "Wrong turn. Pull the line's end back.":"Yanlış dönüş. Çizginin ucunu geri çek.",
-  "This gate only lets red through.":"Bu kapıdan yalnızca kırmızı geçer.",
+  "The line through this gate must be red.":"Bu geçitten geçen çizgi kırmızı olmalı.",
   "Both stars need blue.":"İki yıldızın da maviye ihtiyacı var.",
   "Draw a second line from blue.":"Maviden ikinci bir çizgi çek.",
   "Every line must reach a star or mix.":"Her çizgi bir yıldıza ya da karışıma ulaşmalı.",
@@ -679,7 +692,7 @@ var TR = {
   "Cross it straight, the way it points.":"Gösterdiği yönde dümdüz geç.",
   "No turning on ice.":"Buzun üstünde dönüş yok.",
   "Into one portal, out of the other.":"Bir portaldan gir, ötekinden çık.",
-  "On a bridge, lines cross without mixing.":"Köprüde çizgiler karışmadan geçer.",
+  "On an overpass, lines cross without mixing.":"Köprüde çizgiler karışmadan geçer.",
   "Bring purple to the prism.":"Moru prizmaya getir.",
   "Now draw blue and red out.":"Şimdi içinden maviyi ve kırmızıyı çek.",
   "Exactly 3 purple cells in the outlined area.":"Çerçevenin içinde tam 3 mor hücre olmalı.",
@@ -690,13 +703,14 @@ var TR = {
   "Cover the whole board":"Bütün tahtayı kapla",
   "A star isn't lit yet":"Bir yıldız henüz aydınlanmadı",
   "A line has a loose end":"Bir çizginin ucu açıkta",
-  "A gate has the wrong color":"Bir kapının rengi yanlış",
+  "A gate has the wrong color":"Bir geçidin rengi yanlış",
   "Follow the arrows straight":"Okların yönünde dümdüz geç",
   "Go straight over ice":"Buzu dümdüz geç",
-  "Go straight over bridges":"Köprüleri dümdüz geç",
+  "Go straight across overpasses":"Köprüleri dümdüz geç",
   "A number doesn't match yet":"Bir sayı henüz tutmuyor",
   "Feed the prism its color first":"Önce prizmaya kendi rengini ver",
   "Trace the dotted line":"Noktalı çizgiyi takip et",
+  "A line is in the way. Double-tap its circle to erase it, then trace the dotted line.":"Yolda bir çizgi var. Silmek için dairesine çift dokun, sonra noktalı çizgiyi takip et.",
   "Double-tap a line to cut it there. Double-tap its circle to erase it.":"Çizgiyi kesmek için üstüne çift dokun. Tamamen silmek için dairesine çift dokun."
 };
 function T(s){ if(LANG!=="tr" || s==null) return s; var v=TR[s]; return v!=null ? v : s; }
@@ -821,6 +835,9 @@ function chapterUnlocked(c){
   if(c<=0 || UNLOCK_ALL || entFull()) return true;
   return solvedInChapter(c-1) >= chapterNeed(c-1);
 }
+
+/* the first unsolved level in an unlocked chapter (-1 = none left) */
+function firstOpen(){ var done=lsJSON("hm_flow2_done"); for(var i=0;i<LEVELS.length;i++) if(!done[i] && chapterUnlocked(chapterOf(i))) return i; return -1; }
 
 var board=document.getElementById("board"), canvas=document.getElementById("pathcanvas"), ctx=canvas.getContext("2d"),
     shadowCanvas=document.createElement("canvas"), sctx=shadowCanvas.getContext("2d"),
@@ -973,8 +990,19 @@ document.addEventListener("visibilitychange", function(){
   // pause outright on hide (a muted-but-playing track survives backgrounding on
   // native), and do a robust play()+fade-in on return so it never stays silent.
   if(document.hidden) suspendAudio();
-  else resumeMusic();
+  else { resumeMusic(); newDayCheck(); }
 });
+/* midnight passed, with the app open or in the background: the Daily button, the streak and an
+   open calendar move on to the new day, and an offer about a day that's gone closes */
+var shownDay=todayKey();
+function newDayCheck(){
+  var t=todayKey(); if(t===shownDay) return; shownDay=t;
+  refreshDailyButtons();
+  if(ovPick.classList.contains("show")) renderPicker();
+  var u=document.getElementById("ovUp");
+  if(u.classList.contains("show") && (upStreak || (pendingUnlock && pendingUnlock.off!=null))){ upStreak=null; pendingUnlock=null; upTarget=null; upBack=null; upKeysOnly=false; u.classList.remove("show"); }
+}
+setInterval(newDayCheck, 20000);
 window.addEventListener("pagehide", suspendAudio);
 window.addEventListener("pageshow", resumeMusic);
 window.addEventListener("focus", resumeMusic);
@@ -1164,7 +1192,7 @@ function relabel(){
   if(!lvNameEl) return;
   if(mode==="lesson"){ paintNote(); return; }   // the caption stands there
   if(mode==="pack" && PACKS[curPack]) lvNameEl.textContent=T(PACKS[curPack].name)+" · "+(packIdx+1)+"/"+PACKS[curPack].levels.length;
-  else if(mode==="daily" && DAILY.length){ var d=dateAgo(dailyOff), mo=monthName(d.getMonth(), true); lvNameEl.textContent=T("Daily")+" · "+(LANG==="tr" ? d.getDate()+" "+mo : mo+" "+d.getDate()); }
+  else if(mode==="daily" && DAILY.length){ var d=dailyDate, mo=monthName(d.getMonth(), true); lvNameEl.textContent=T("Daily")+" · "+(LANG==="tr" ? d.getDate()+" "+mo : mo+" "+d.getDate()); }
   else { var ch=chapterOf(li); lvNameEl.textContent=T("Level")+" "+(li+1)+(CHAPTERS.length>1 ? " · "+T(CHAPTERS[ch].name) : ""); }
 }
 function loadLevel(i){
@@ -1184,12 +1212,12 @@ function loadLevel(i){
   applyLevel(LEVELS[li]);
   maybeLessons();   // gates from level 11, two lines from one circle from level 51
 }
-var dailyOff=0;   // 0 = today; >0 = archive, N days ago (full-game perk)
+var dailyOff=0, dailyDate=new Date();   // 0 = today; >0 = archive, N days ago (full-game perk); dailyDate = the day on the board
 function loadDaily(off){
   off=Math.max(0, off||0);
   if(!dayUnlocked(off)){ openLocked({off:off}); return; }
   mode="daily"; dailyOff=off;
-  var d=dateAgo(dailyOff);
+  var d=dailyDate=dateAgo(dailyOff);
   dailyKey=keyOf(d);   // credit THIS puzzle's day even if it's solved after midnight
   var L = dailyLevelFor(d);
   relabel();
@@ -1231,7 +1259,7 @@ var LESSONS={
     L:{n:3,sq:[["Y",0,0]],ci:[["Y",2,0]],pre:[[[0,0],[0,1],[0,2],[1,2],[1,1]]],sol:[[[0,0],[0,1],[0,2],[1,2],[2,2],[2,1],[1,1],[1,0],[2,0]]]} },
   together:{ cap:"Light the star and cover the whole board.", after:0, guide:40000,
     L:{n:4,sq:[["R",0,0],["Y",0,3]],ci:[["O",3,0]],sol:[[[0,0],[1,0],[2,0],[2,1],[2,2],[2,3]],[[0,3],[0,2],[0,1],[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[3,0]]]} },
-  gates:{ cap:"This gate only lets red through.", wrong:{gate:"This gate only lets red through."}, flash:[[1,1],[1,1]], after:8000, guide:30000,
+  gates:{ cap:"The line through this gate must be red.", wrong:{gate:"The line through this gate must be red."}, flash:[[1,1],[1,1]], after:8000, guide:30000,
     L:{n:3,sq:[["R",0,0],["B",0,2]],ci:[["P",1,0]],gates:[["R",1,1]],sol:[[[0,0],[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2],[2,1],[2,0],[1,0]]]} },
   fork:{ cap:"Both stars need blue.", next:"Draw a second line from blue.", when:function(){ return tgts.some(function(t){ return t.done; }); }, flash:[[1,1]], after:5000, guide:30000,
     L:{n:3,sq:[["R",0,0],["B",1,1],["Y",2,2]],ci:[["P",0,2],["G",2,0]],walls:[[1,0],[1,2]],sol:[[[0,0],[0,1]],[[1,1],[0,1],[0,2]],[[2,2],[2,1]],[[1,1],[2,1],[2,0]]]} },
@@ -1245,7 +1273,7 @@ var LESSONS={
     L:{n:3,sq:[["B",0,0]],ci:[["B",2,2]],ice:[[0,1]],sol:[[[0,0],[0,1],[0,2],[1,2],[1,1],[1,0],[2,0],[2,1],[2,2]]]} },
   portals:{ cap:"Into one portal, out of the other.", flash:[[0,2],[2,0]], after:5000, guide:30000,
     L:{n:3,sq:[["Y",0,0]],ci:[["Y",2,2]],walls:[[1,0],[1,1],[1,2]],portals:[[0,2,2,0]],sol:[[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]]]} },
-  bridges:{ cap:"On a bridge, lines cross without mixing.", flash:[[1,1],[1,1]], after:6000, guide:30000,
+  bridges:{ cap:"On an overpass, lines cross without mixing.", flash:[[1,1],[1,1]], after:6000, guide:30000,
     L:{n:3,sq:[["R",1,0],["B",0,1]],ci:[["R",1,2],["B",2,1]],walls:[[0,0],[0,2],[2,0],[2,2]],bridges:[[1,1]],sol:[[[1,0],[1,1],[1,2]],[[0,1],[1,1],[2,1]]]} },
   prisms:{ cap:"Bring purple to the prism.", next:"Now draw blue and red out.", when:function(){ return tgts.some(function(t){ return t.prism && t.done; }); }, flash:[[1,1]], after:6000, guide:30000,
     L:{n:3,sq:[["R",0,0],["B",0,2]],ci:[["B",2,0],["R",2,2]],walls:[[2,1]],prisms:[["P",1,1]],sol:[[[0,0],[0,1]],[[0,2],[0,1],[1,1]],[[1,1],[1,0],[2,0]],[[1,1],[1,2],[2,2]]]} },
@@ -1377,7 +1405,7 @@ function nextLesson(){
 /* Skip: on to the level at once. Only what's on the board counts as seen; anything still
    waiting comes before the next level that needs it. */
 function skipLessons(){ if(!lesson) return; markKnown(lessonGroup(lesson.q[lesson.i])); endLessons(); }
-function endLessons(){ var go=lesson.go; noLessons=true; try{ go(); } finally{ noLessons=false; } fadeBoard(); }
+function endLessons(){ var go=lesson.go; noLessons=true; try{ go(); if(mode==="lesson") loadLevel(Math.max(0, firstOpen())); } finally{ noLessons=false; } fadeBoard(); }   // (its level can have locked meanwhile, after a refund)
 /* any real level on the board ends practice (called by applyLevel) */
 function leaveLessons(){
   if(!lesson) return;
@@ -1388,12 +1416,17 @@ function leaveLessons(){
 function practice(q, after){
   var fromMenu=document.body.classList.contains("menuopen");
   if(lesson && !after){ hideMenu(); showLesson(); return; }   // already practising: back to that board
-  var L=curLevelObj, m=mode, a=li, b=curPack, c=packIdx, d=dailyOff, sn=solved?null:takeSnap(), un=undoStack.slice();
+  var L=curLevelObj, m=mode, a=li, b=curPack, c=packIdx, d=dailyOff, sn=takeSnap(), un=undoStack.slice(),
+      won=solved, wp=winPaint, gs=ghostStrokes, ho=hintOrder, hn=hintN;
   hideMenu();
   startLessons(q, function(){
     if(after){ after(); return; }
     if(m==="pack") loadPackLevel(b,c); else if(m==="daily") loadDaily(d); else loadLevel(a);
-    if(sn && curLevelObj===L){ restoreState(sn); undoStack=un; updateUndoUI(); }
+    if(curLevelObj===L){
+      restoreState(sn); undoStack=un; ghostStrokes=gs; hintOrder=ho; hintN=hn;
+      if(won){ solved=true; setWon(wp); }
+      updateUndoUI(); updateHintUI();
+    }
     if(fromMenu) showMenu();
   });
 }
@@ -1443,6 +1476,14 @@ function dirOK(G){
   return i>0 && i<cl.length-1 &&
     cl[i][0]-cl[i-1][0]===v[0] && cl[i][1]-cl[i-1][1]===v[1] &&
     cl[i+1][0]-cl[i][0]===v[0] && cl[i+1][1]-cl[i][1]===v[1];
+}
+/* is the line through this cell finished, i.e. does it (or the mix it feeds) end in its star? */
+function endsInStar(r,c){
+  var j=-1, hit=false;
+  junctions.forEach(function(J,i){ if(indexIn(J.leg,r,c)>=0) j=i; });
+  if(j<0) ems.forEach(function(E){ E.legs.forEach(function(L){ if(indexIn(L.cells,r,c)<0) return; if(L.jun>=0) j=L.jun; else { var h=L.cells[L.cells.length-1], T=tgtAt(h[0],h[1]); hit=!!(T && T.col===E.col); } }); });
+  while(j>=0 && junctions[j] && junctions[j].jun>=0) j=junctions[j].jun;
+  return j>=0 ? !!junctions[j] && junDelivered(junctions[j]) : hit;
 }
 function gateOK(G){ return colorAt(G.r,G.c)===G.col && dirOK(G); }
 /* every ice cell must be crossed in a straight line - enter one side, leave the opposite */
@@ -1647,12 +1688,20 @@ function reconcile(){
       if(!ok){ dropJunction(j); stable=false; break; }
     }
   }
-  recomputeTargets();
+  offWrongStars(); recomputeTargets();
   // C) a prism that lost its feed retracts its rays
   var pdrop=false;
   ems.forEach(function(E){ if(E.lock==null) return; if(tgts[E.lock] && tgts[E.lock].done) return;
     for(var k=E.legs.length-1;k>=0;k--){ destroyJunctionOf(E.legs[k]); E.legs.splice(k,1); pdrop=true; } });
   if(pdrop) recomputeTargets();
+}
+/* A line whose color changed (its mix came apart) can't stay in a star of another color: it steps
+   back out and waits in front, so it goes in again by itself once the color is right. */
+function offWrongStars(){
+  function f(cells, col){ var h=cells[cells.length-1], T=tgtAt(h[0],h[1]); if(cells.length<2 || !T || T.col===col) return;
+    cells.pop(); h=cells[cells.length-1]; waits[h[0]+","+h[1]]=[T.r,T.c]; }
+  ems.forEach(function(E){ E.legs.forEach(function(L){ if(L.jun<0) f(L.cells, E.col); }); });
+  junctions.forEach(function(J){ if(!(J.jun>=0)) f(J.leg, J.sec); });
 }
 /* Derive each circle's done-state from the CURRENT pipe heads - the single truth.
    Fixes the stuck-terminal bug: delivering set done=true, but retreating a pipe off
@@ -1706,6 +1755,7 @@ board.addEventListener("pointerdown", function(e){
   stopEraseTip(); if(lesson) hideGhost();
   if(!e.isPrimary || solved) return; ensureAudio();
   var cell=cellAt(e.clientX,e.clientY); if(!cell) return;
+  counters.forEach(function(K){ if(K.r===cell[0] && K.c===cell[1]) K.peek=nowMs()+2600; });   // tap a number: see which cells it counts
   var o=occAt(cell[0],cell[1]);
   if(!o) return;
   // on a bridge, grab the line drawn ON TOP (what the player sees/touches), not the
@@ -1821,13 +1871,14 @@ function enterCell(cell,px,py){
 }
 // end of every gesture: ANY move (a mix, a retreat, a cut - not just a delivery) can be
 // the one that completes the board, so check for the win here too
-board.addEventListener("pointerup", function(){
+board.addEventListener("pointerup", function(e){
+  if(!e.isPrimary) return;   // a second finger lifting doesn't end the line being drawn
   var dl=(drag && drag.t==="em") ? legOf(drag) : null;
   endGesture();
   if(dl && dl.length>=3 && !solved && mode==="campaign" && li>=2 && !eraseTipSeen() && !toastEl.classList.contains("show"))
     showEraseTip(dl[Math.floor(dl.length/2)]);
 });
-board.addEventListener("pointercancel", endGesture);
+board.addEventListener("pointercancel", function(e){ if(e.isPrimary) endGesture(); });
 function endGesture(){
   if(drag && drag.redraw && preGesture && (legOf(drag)||[]).length<=1) restoreState(preGesture);   // out of the circle and straight back in: the old line returns
   drag=null; fingerAt=null; fingerCell=null; pruneStrayLegs(); settleWaits(); checkWin(); pushUndo(); renderPaths(); }
@@ -2154,7 +2205,7 @@ function boardNote(){
 function noteText(n){
   if(n==="cover") return T("Cover the whole board")+" · "+coverage()+"/"+paintTarget();
   return T({star:"A star isn't lit yet", loose:"A line has a loose end", gate:"A gate has the wrong color", arrow:"Follow the arrows straight",
-    ice:"Go straight over ice", bridge:"Go straight over bridges", count:"A number doesn't match yet"}[n]);
+    ice:"Go straight over ice", bridge:"Go straight across overpasses", count:"A number doesn't match yet"}[n]);
 }
 /* paints the note in place of the coverage bar. Mid-drag no new note appears, but one that
    stopped being true goes away. flashNote: a short message in the same spot. */
@@ -2222,13 +2273,13 @@ function checkWin(){
 /* ---------- render: marker-style SVG pipes with blend gradients ---------- */
 function renderDots(){
   var s=cs(), h="";
+  dotL.style.setProperty("--cell", s+"px");   // the lit ring scales with the cells, so the board's edge never cuts it
   function dot(col,r,c,shape,star){
     var sz=s*0.84, off=(s-sz)/2;
     var g=cbGlyph(col), fs=Math.round(sz*(shape==="sq" ? 0.58 : 0.54)*(g.length>1 ? 0.76 : 1));   // scales with the board; "Br" a touch smaller
     var cb = cbOn ? '<span class="cb" style="font-size:'+fs+'px">'+g+'</span>' : '';
-    if(cbOn) star=false;   // color-blind: the letter replaces the ✦ on squares
     var needs = shape==="sq" && NEEDS[col].length>1 ? '<span class="needs" style="font-size:'+Math.round(sz*0.25)+'px">'+NEEDS[col].map(function(k){ return '<i style="background:'+HEX[k]+'">'+(cbOn?cbGlyph(k):'')+'</i>'; }).join("")+'</span>' : '';
-    return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st" style="font-size:'+Math.round(sz*0.6)+'px">✦</span>':'')+needs+cb+'</div>';
+    return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st" style="font-size:'+Math.round(sz*(cbOn?0.34:0.6))+'px">✦</span>':'')+needs+cb+'</div>';
   }
   ems.forEach(function(E){ if(E.lock!=null) return; h+=dot(E.col,E.r,E.c,"ci",false); });   // emitters are round… (prism rays draw with the prism)
   tgts.forEach(function(T){
@@ -2326,6 +2377,26 @@ function tracedFrom(from){
   junctions.forEach(function(J,j){ if(sourcesOf(j,{})[key]) add(J.leg); });
   return set;
 }
+/* "this is wrong": a small red X on a light disc */
+function drawX(x,y,s){
+  var a=s*0.055; ctx.save(); ctx.globalAlpha=1; ctx.fillStyle="#fdf8ec"; ctx.strokeStyle=INK; ctx.lineWidth=s*0.03; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(x,y,s*0.13,0,6.2832); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle="#e23b45"; ctx.lineWidth=s*0.05; ctx.lineCap="round";
+  ctx.beginPath(); ctx.moveTo(x-a,y-a); ctx.lineTo(x+a,y+a); ctx.moveTo(x+a,y-a); ctx.lineTo(x-a,y+a); ctx.stroke(); ctx.restore();
+}
+/* the first cell where a hint can't be traced because another line, one that isn't part of the
+   solution, runs through it (null = the way is free). The circle's own lines don't count when it has
+   all of them: dragging out of it redraws one. */
+function hintBlock(st){
+  var sol={}, bad={}, key=st[0].join(), own=ems.some(function(E){ return E.lock==null && E.r===st[0][0] && E.c===st[0][1] && E.legs.length>=E.max; });
+  (levelSol()||[]).forEach(function(q){ for(var i=1;i<q.length;i++){ sol[q[i-1].join()+">"+q[i].join()]=sol[q[i].join()+">"+q[i-1].join()]=1; } });
+  function scan(cells){ for(var i=1,off=false;i<cells.length;i++){ off=off || !sol[cells[i-1].join()+">"+cells[i].join()]; if(off) bad[cells[i].join()]=1; } }
+  ems.forEach(function(E){ if(!(own && E.r===st[0][0] && E.c===st[0][1])) E.legs.forEach(function(L){ scan(L.cells); }); });
+  junctions.forEach(function(J,j){ if(!(own && sourcesOf(j,{})[key])) scan(J.leg); });
+  var t=tracedFrom(st[0]);
+  for(var i=1;i<st.length;i++) if(!t[st[i-1].join()+">"+st[i].join()] && bad[st[i].join()] && !isBridge(st[i][0],st[i][1])) return st[i];
+  return null;
+}
 function drawGhostHints(s){
   ctx.save(); ctx.lineJoin="round"; ctx.lineCap="round";
   function path(pts){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.stroke(); }
@@ -2344,6 +2415,7 @@ function drawGhostHints(s){
     });
     if(runs.length && runs[0][0]===pts[0]){ ctx.setLineDash([]); ctx.globalAlpha=0.9; ctx.fillStyle=G.color;   // where it begins
       ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1], s*0.1,0,6.2832); ctx.fill(); }
+    var bk = mode==="lesson" ? null : hintBlock(G.cells); if(bk) drawX(bk[1]*s+s/2, bk[0]*s+s/2, s*1.25);   // another line stands in the way here
   });
   ctx.restore();
 }
@@ -2621,12 +2693,7 @@ function renderPaths(){
         roundRect(ctx, cx-ow/2, cy-ow/2, ow, ow, orr); ctx.stroke();
         ctx.globalAlpha=1;
       }
-      if(!ok && (noteNow==="gate" || noteNow==="arrow")){   // the board is full and this one's wrong: an X on its corner
-        var xx=x+gs, xa=s*0.055; ctx.globalAlpha=1; ctx.fillStyle="#fdf8ec"; ctx.strokeStyle=INK; ctx.lineWidth=s*0.03;
-        ctx.beginPath(); ctx.arc(xx,y,s*0.13,0,6.2832); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle="#e23b45"; ctx.lineWidth=s*0.05; ctx.lineCap="round";
-        ctx.beginPath(); ctx.moveTo(xx-xa,y-xa); ctx.lineTo(xx+xa,y+xa); ctx.moveTo(xx+xa,y-xa); ctx.lineTo(xx-xa,y+xa); ctx.stroke();
-      }
+      if(!ok && (noteNow==="gate" || noteNow==="arrow" || endsInStar(G.r,G.c))) drawX(x+gs, y, s);   // wrong, and the line through it is finished: an X on its corner
       if(G.dir){   // arrow gate: a double chevron » shows the demanded crossing direction
         var v=DIRV[G.dir], ang=Math.atan2(v[0],v[1]);
         ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang); ctx.scale(pop,pop);
@@ -2639,13 +2706,16 @@ function renderPaths(){
         });
         ctx.restore();
       }
-      if(cbOn){ var ty=G.dir? y-s*0.09 : cy+s*0.02;
-        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*(G.dir?0.06:0.075); ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.31:0.42)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(cbGlyph(G.col),cx,ty); ctx.fillText(cbGlyph(G.col),cx,ty); }
+      if(cbOn){ var ty=G.dir? y-s*0.045 : cy+s*0.02;
+        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*(G.dir?0.06:0.075); ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.28:0.42)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(cbGlyph(G.col),cx,ty); ctx.fillText(cbGlyph(G.col),cx,ty); }
       ctx.restore();
     });
   }
-  if(mode==="lesson" && counters.length){ var K0=counters[0]; ctx.save(); ctx.globalAlpha=0.75; ctx.strokeStyle=HEX[K0.col]; ctx.lineWidth=s*0.045; ctx.setLineDash([s*0.12,s*0.1]);
-    roundRect(ctx,(K0.c-1)*s+s*0.06,(K0.r-1)*s+s*0.06,s*3-s*0.12,s*3-s*0.12,s*0.22); ctx.stroke(); ctx.restore(); }
+  // the cells a number counts (its own too): outlined while it's tapped, when it's the thing that's wrong, and on the practice board
+  counters.forEach(function(K){ if(!(mode==="lesson" || (K.peek||0)>nowMs() || (noteNow==="count" && countAround(K)!==K.n))) return;
+    var r0=Math.max(0,K.r-1), c0=Math.max(0,K.c-1), r1=Math.min(N,K.r+2), c1=Math.min(N,K.c+2), m=s*0.06;
+    ctx.save(); ctx.globalAlpha=0.75; ctx.strokeStyle=HEX[K.col]; ctx.lineWidth=s*0.045; ctx.setLineDash([s*0.12,s*0.1]);
+    roundRect(ctx, c0*s+m, r0*s+m, (c1-c0)*s-2*m, (r1-r0)*s-2*m, s*0.22); ctx.stroke(); ctx.restore(); });
   // 6d - counters: EXACTLY n of the 8 surrounding tiles must wear this color.
   //      Live: dim while under, pops when exact, red ring the moment it's over.
   if(counters.length){
@@ -2744,7 +2814,7 @@ function icn(name,sz,extra){
     play:'<path d="M8 5.4v13.2l11-6.6z" fill="currentColor" stroke="none"/>',
     star:'<path d="M12 3.6l2.5 5.1 5.6.8-4.05 3.95.96 5.55L12 16.9 6.98 19.35l.96-5.55L3.9 9.5l5.6-.8z" fill="currentColor" stroke="none"/>',
     list:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
-    gear:'<circle cx="12" cy="12" r="3.3"/><path d="M12 2.2v3.2M12 18.6v3.2M21.8 12h-3.2M5.4 12H2.2M18.9 5.1l-2.3 2.3M7.4 16.6l-2.3 2.3M18.9 18.9l-2.3-2.3M7.4 7.4 5.1 5.1"/>',
+    gear:'<g stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.73l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.18-2.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.18l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g>',
     spark:'<path d="M12 2 14.2 9.8 22 12 14.2 14.2 12 22 9.8 14.2 2 12 9.8 9.8Z" fill="currentColor" stroke="none"/>',
     undo:'<path d="M4 8.5h9.5a5.5 5.5 0 0 1 0 11H10"/><path d="M7.5 5 4 8.5 7.5 12"/>',
     reset:'<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19.5 4.5v4h-4"/>',
@@ -2766,10 +2836,10 @@ function packIcon(id,sz){
   switch(id){
     case "gates": return W+'<rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#9b62d6" stroke="var(--line)" stroke-width="2.2"/><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.8" fill="var(--paper)" stroke="var(--line)" stroke-width="1.6"/>'+E;
     case "brown": return W+'<circle cx="12" cy="12" r="8" fill="#a8703f" stroke="var(--line)" stroke-width="2.2"/>'+E;
-    case "arrows": return W+'<path d="M6 5.5 12.5 12 6 18.5M12 5.5 18.5 12 12 18.5" stroke="#efe7d6" stroke-width="2.8"/>'+E;
+    case "arrows": return W+'<path d="M6 5.5 12.5 12 6 18.5M12 5.5 18.5 12 12 18.5" stroke="var(--ink)" stroke-width="2.8"/>'+E;
     case "ice": return W+'<g stroke="#9ed2ff" stroke-width="2"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M12 6.4 9.9 4.9M12 6.4l2.1-1.5M12 17.6l-2.1 1.5M12 17.6l2.1 1.5"/></g>'+E;
     case "portals": return W+'<path d="M12 12m0-1.2a1.2 1.2 0 0 1 1.2 1.2 2.6 2.6 0 0 1-2.6 2.6A4.4 4.4 0 0 1 6.2 10.2 6.4 6.4 0 0 1 12.6 3.8 8 8 0 0 1 20.6 11.8" stroke="#f45fa8" stroke-width="2.6"/>'+E;
-    case "bridges": return W+'<path d="M12 3.5v17" stroke="#f6c445" stroke-width="2.8"/><path d="M4 9.2h16M4 14.8h16" stroke="#efe7d6" stroke-width="2.4"/>'+E;
+    case "bridges": return W+'<path d="M12 3.5v17" stroke="#f6c445" stroke-width="2.8"/><path d="M4 9.2h16M4 14.8h16" stroke="var(--ink)" stroke-width="2.4"/>'+E;
     case "prisms": return '<svg width="'+(sz||22)+'" height="'+(sz||22)+'" viewBox="0 0 100 100" style="vertical-align:-0.22em;overflow:visible">'
       +'<path d="M50 10 L92 86 L8 86 Z" fill="#f2913d" stroke="var(--line)" stroke-width="12" stroke-linejoin="round"/>'
       +'<path d="M50 10 L8 86 L50 86" fill="none" stroke="#ef4a5a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>'
@@ -2818,7 +2888,7 @@ function renderPicker(){
   var pg=document.getElementById("pkgrid"), pa=document.getElementById("packsArea");
   // the top bar: close on the hub; sub-views replace it (back + keys)
   document.getElementById("pickTop").innerHTML = root ? '<button class="mk pickx" aria-label="'+T("Close")+'">'+icn("x",18)+'</button><span></span>' : "";
-  document.getElementById("btnPickClose").style.display = root ? "none" : "";
+  document.getElementById("btnPickClose").style.display = root || pickView.cal ? "none" : "";
   document.getElementById("dailyRow").style.display = root ? "" : "none";
   var pkPanel=ovPick.querySelector(".panel");   // which view is showing (spacing is tuned per view)
   if(pkPanel) pkPanel.dataset.view = root ? "hub" : pickView.cal ? "cal" : pickView.ch!=null ? "ch" : "pack";
@@ -2831,7 +2901,7 @@ function renderPicker(){
   ab.innerHTML = icn("cal",22); ab.setAttribute("aria-label", T("Daily Calendar"));
   document.getElementById("archArea").style.display = (pickView && pickView.cal) ? "" : "none";
   // continue: the first unsolved level in an UNLOCKED chapter
-  var cont=-1; for(var c2=0;c2<LEVELS.length;c2++){ if(!done[c2] && chapterUnlocked(chapterOf(c2))){ cont=c2; break; } }
+  var cont=firstOpen();
   var cb=document.getElementById("btnContinue");
   cb.style.display = (root && cont>=0) ? "" : "none";
   if(cont>=0){ cb.innerHTML=icn("play",16)+" "+Tf("Continue · Level {0}", (cont+1)); cb.dataset.i=cont; }
@@ -2979,7 +3049,8 @@ function applyLang(){
 }
 document.getElementById("btnHome").addEventListener("click", function(){ ensureAudio(); showMenu(); });
 document.getElementById("btnMenuPlay").addEventListener("click", function(){ ensureAudio(); hideMenu();
-  if(lesson) showLesson(); else if(!solved) maybeLessons();   // new here: the practice boards come first
+  if(lesson) showLesson();
+  else if(!solved && !hintN && !ems.some(function(E){ return E.legs.length; })) maybeLessons();   // new here: the practice boards come first (never over a started board)
 });
 /* opening TODAY's daily: first offer to keep a streak that broke yesterday (once per missed day) */
 function playToday(go){
@@ -3100,10 +3171,10 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
     if(!nb || !nb.rewarded){ toast(T("Available in the app")); return; }
     toast(T("Loading a video…"));
     nb.rewarded(function(ok, why){
-      if(ok && upStreak===sr) done();
-      else if(!ok && why==="unavailable") toast(T("No video available right now - try again in a moment"));
-      else if(!ok && why!=="busy") toast(T("Streak not kept - the video didn't finish"));
-    });
+      if(ok) done();
+      else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
+      else if(why==="closed") toast(T("Streak not kept - the video didn't finish"));
+    }, function(){ return upStreak===sr && ovUp.classList.contains("show"); });
     return;
   }
   var u=pendingUnlock, ko=upKeysOnly; if(!u && !ko) return;
@@ -3116,10 +3187,10 @@ document.getElementById("btnUpNoAds").addEventListener("click", function(){
       toast(Tf("{0} keys earned - 1 used here, {1} left", UNLOCK_BATCH, keyCount()));
       openTarget(u);
     } else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
-    else if(why!=="busy") toast(T("Not unlocked - the video didn't finish"));
-  });
+    else if(why==="closed") toast(T("Not unlocked - the video didn't finish"));
+  }, function(){ return ovUp.classList.contains("show") && (ko ? upKeysOnly : pendingUnlock===u); });
 });
-document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show");
+document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp.classList.remove("show"); hideToast();
   var bk=upBack, tgt=upTarget; upBack=null; upTarget=null; pendingUnlock=null; upKeysOnly=false;
   if(upStreak){ localStorage.setItem("hm_flow2_streakask", upStreak.miss); upStreak=null; }   // not asked again for that day
   if(bk){ bk(); return; }
@@ -3153,7 +3224,10 @@ function winNext(){
     if(packIdx+1<PACKS[curPack].levels.length) loadPackLevel(curPack, packIdx+1);   // locked: a key, or the unlock offer
     else list({pk:curPack});
   }
-  else if(li+1<LEVELS.length) loadLevel(li+1);
+  else if(li+1<LEVELS.length){
+    loadLevel(li+1);   // the next chapter is still locked: that says so, and Next goes to the first level left to solve
+    if(solved && firstOpen()>=0) loadLevel(firstOpen());
+  }
   else list(null);
 }
 document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio(); winNext(); });
@@ -3164,7 +3238,7 @@ document.getElementById("btnUndo").addEventListener("click", function(){ ensureA
 
 /* ---------- monetization seams ----------
    Real ads/IAP live in the native (Capacitor) wrapper, which injects
-   window.HuemeldNative = { rewarded(cb), buyFull(cb), restore(cb), privacyChoices(cb) }.
+   window.HuemeldNative = { rewarded(cb, still), buyFull(cb), restore(cb), privacyChoices(cb) }.
    On the plain web build there is no bridge, so everything degrades gracefully
    (no ads shown). See PUBLISHING.md. */
 function nativeBridge(){ return (typeof window!=="undefined" && window.HuemeldNative) ? window.HuemeldNative : null; }
@@ -3222,7 +3296,8 @@ function grantHint(){
   var st=hintOrder[hintN++];
   ghostStrokes.push({cells:st, color:ghostColorFor(st)});
   renderPaths(); updateHintUI();
-  toast(T("Trace the dotted line"));
+  if(hintBlock(st)) toast(T("A line is in the way. Double-tap its circle to erase it, then trace the dotted line."), 6000);
+  else toast(T("Trace the dotted line"));
 }
 function strokeDrawn(st){ var t=tracedFrom(st[0]); for(var i=1;i<st.length;i++) if(!t[st[i-1].join()+">"+st[i].join()]) return false; return true; }
 function updateHintUI(){
@@ -3244,20 +3319,22 @@ document.getElementById("btnHint").addEventListener("click", function(){
 /* the hint card: "watch a short video to get a hint", or Huemeld Pro for unlimited
    ad-free hints. Nothing plays until the player taps Watch. One video = one pipe,
    so it asks again for every hint. */
-var ovHint=document.getElementById("ovHint"), hintLoading=false;
+var ovHint=document.getElementById("ovHint"), hintLoading=false, hintAskN=0;
 /* "Don't ask again" (ticked on the card, saved only when the player then watches):
    Hint plays the video straight away. Settings -> "Ask before hint videos" undoes it. */
 function hintAsk(){ return localStorage.getItem("hm_flow2_hintask")!=="0"; }
 function playHintVideo(fromCard){
   var nb=nativeBridge(); if(hintLoading || !nb || !nb.rewarded) return;
   hintLoading=true;
+  var mine=++hintAskN, L=curLevelObj;
   if(fromCard) setHintWatchLabel(); else toast(T("Loading a video for your hint…"));
   nb.rewarded(function(ok, why){
-    if(why==="busy") return;   // one is already playing; its own result closes the card
-    hintLoading=false; setHintWatchLabel(); ovHint.classList.remove("show");
-    if(ok){ if(!solved) grantHint(); }
+    if(mine===hintAskN){ hintLoading=false; setHintWatchLabel(); if(why!=="busy") ovHint.classList.remove("show"); }
+    if(ok){ if(!solved && curLevelObj===L) grantHint(); }
     else if(why==="unavailable") toast(T("No video available right now - try again in a moment"));
-    else toast(T("No hint yet - the video didn't finish"));
+    else if(why==="closed") toast(T("No hint yet - the video didn't finish"));
+  }, function(){   // still wanted? asked right before the video starts: not after "Not now", a solve or a change of level
+    return mine===hintAskN && !solved && curLevelObj===L && (fromCard ? ovHint.classList.contains("show") : !boardHidden());
   });
 }
 function setHintWatchLabel(){ var w=document.getElementById("btnHintWatch");
@@ -3271,7 +3348,7 @@ function openHintCard(){
   document.getElementById("chkHintSkip").checked=false;
   ovHint.classList.add("show");
 }
-function closeHintCard(){ if(ovHint && !hintLoading) ovHint.classList.remove("show"); }
+function closeHintCard(){ if(!ovHint) return; hintAskN++; hintLoading=false; ovHint.classList.remove("show"); }   // also calls off a video that's still loading
 document.getElementById("btnHintWatch").addEventListener("click", function(){
   ensureAudio();
   if(hintLoading) return;
@@ -3376,7 +3453,10 @@ var ovHelp=document.getElementById("ovHelp");
     '<div class="mx">'+sw("R","ci")+"+"+sw("Y","ci")+"="+sw("O","sq")+'</div>'
    +'<div class="mx">'+sw("Y","ci")+"+"+sw("B","ci")+"="+sw("G","sq")+'</div>'
    +'<div class="mx">'+sw("B","ci")+"+"+sw("R","ci")+"="+sw("P","sq")+'</div>'; })();
-document.getElementById("btnHelp").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.add("show"); });
+var helpRules=document.getElementById("helpRules");
+function helpMore(){ helpRules.classList.toggle("more", helpRules.scrollTop+helpRules.clientHeight<helpRules.scrollHeight-6); }
+helpRules.addEventListener("scroll", helpMore);
+document.getElementById("btnHelp").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.add("show"); helpRules.scrollTop=0; helpMore(); });
 document.getElementById("btnHelpClose").addEventListener("click", function(){ ovHelp.classList.remove("show"); });
 
 applyTheme();

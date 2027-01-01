@@ -159,6 +159,8 @@ Notes:
   - [ ] Level 11 (gates), level 51 (two lines from one circle), and the first level of each pack open with their own practice board once; the pack's page has "How … works" to replay it.
   - [ ] Drag from a circle that already has its line → the line is redrawn; **Undo** brings the old one back. Same after **Reset**.
   - [ ] Play a few levels, background the app (saves push to iCloud), delete it, reinstall from TestFlight → progress is back after first launch (same iCloud account).
+  - [ ] Same, on a second device that has never had the app → progress shows up within a minute or two, and the first device still has all of it.
+  - [ ] Free player: Hint → **Watch video** → **Not now** before it starts → no video plays, and the card closes.
 - [x] Release flags are already set: `USE_TEST_ADS = false` in `native.js`, `UNLOCK_ALL = false` in `huemeld/flow2.html`. The TestFlight build **is** the build you submit (just keep testing on a registered test device).
 
 ## 8. Store listing (paste-ready)

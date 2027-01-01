@@ -42,6 +42,12 @@ The first version let you make moves that could never win and didn't say so. Fiv
 - **Practice boards** (`LESSONS`) teach each idea right before the first level that needs it, in
   every mode. The player does the drawing. "Known" is worked out fresh each time (`knows`), from
   finished boards or solved levels, so a restored save never repeats them.
+- **A hint must be possible to follow.** `hintBlock()` finds the first cell where a line that isn't
+  part of the solution stands in the way; it gets an X, and the message says to erase that line.
+- **"Not now" means not now.** `rewarded(cb, still)` asks `still()` right before a video starts, so
+  one that was declined, or isn't needed any more, never plays.
+- **A new phone waits for iCloud.** The first read can come back empty. For a week after the install
+  `native.js` keeps looking, and it never writes over a save that holds more progress.
 - **Openers are hand-picked** (`PICKED` in `tools/flow-app.mjs`) and replaced in place, because
   progress is stored by level position.
 
