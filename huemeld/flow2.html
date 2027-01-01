@@ -708,7 +708,9 @@ var MIXMAP={RY:"O",BR:"P",BY:"G",BO:"N",GR:"N",PY:"N"};
 var COMPS={O:["R","Y"],G:["B","Y"],P:["B","R"]};   // what a PRISM splits a secondary back into
 var NEEDS={R:["R"],Y:["Y"],B:["B"],O:COMPS.O,G:COMPS.G,P:COMPS.P,N:["R","Y","B"]};   // the circle colors a star takes
 function mixOf(a,b){ return MIXMAP[[a,b].sort().join("")]||null; }
-var CBGLYPH={R:"R",Y:"Y",B:"B",O:"O",G:"G",P:"P",N:"Br"};   // color-blind letters
+/* color-blind letters: the first letter of the color's name, two where that's taken (Blue/Brown, Mavi/Mor, Kırmızı/Kahverengi) */
+var CBGLYPH={ en:{R:"R",Y:"Y",B:"B",O:"O",G:"G",P:"P",N:"Br"}, tr:{R:"K",Y:"S",B:"M",O:"T",G:"Y",P:"Mo",N:"Ka"} };
+function cbGlyph(c){ return (CBGLYPH[LANG]||CBGLYPH.en)[c]||c; }
 
 /* iOS zoom guards */
 document.addEventListener("gesturestart", function(e){ e.preventDefault(); });
@@ -2222,10 +2224,10 @@ function renderDots(){
   var s=cs(), h="";
   function dot(col,r,c,shape,star){
     var sz=s*0.84, off=(s-sz)/2;
-    var g=CBGLYPH[col]||col, fs=Math.round(sz*(shape==="sq" ? 0.58 : 0.54)*(g.length>1 ? 0.76 : 1));   // scales with the board; "Br" a touch smaller
+    var g=cbGlyph(col), fs=Math.round(sz*(shape==="sq" ? 0.58 : 0.54)*(g.length>1 ? 0.76 : 1));   // scales with the board; "Br" a touch smaller
     var cb = cbOn ? '<span class="cb" style="font-size:'+fs+'px">'+g+'</span>' : '';
     if(cbOn) star=false;   // color-blind: the letter replaces the ✦ on squares
-    var needs = shape==="sq" && NEEDS[col].length>1 ? '<span class="needs" style="font-size:'+Math.round(sz*0.25)+'px">'+NEEDS[col].map(function(k){ return '<i style="background:'+HEX[k]+'">'+(cbOn?CBGLYPH[k]:'')+'</i>'; }).join("")+'</span>' : '';
+    var needs = shape==="sq" && NEEDS[col].length>1 ? '<span class="needs" style="font-size:'+Math.round(sz*0.25)+'px">'+NEEDS[col].map(function(k){ return '<i style="background:'+HEX[k]+'">'+(cbOn?cbGlyph(k):'')+'</i>'; }).join("")+'</span>' : '';
     return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st" style="font-size:'+Math.round(sz*0.6)+'px">✦</span>':'')+needs+cb+'</div>';
   }
   ems.forEach(function(E){ if(E.lock!=null) return; h+=dot(E.col,E.r,E.c,"ci",false); });   // emitters are round… (prism rays draw with the prism)
@@ -2238,7 +2240,7 @@ function renderDots(){
         +'<path d="M50 8 L93 88 L7 88 Z" fill="'+HEX[T.col]+'" stroke="'+INK+'" stroke-width="11" stroke-linejoin="round"/>'
         +'<path d="M50 8 L7 88 L50 88" fill="none" stroke="'+HEX[comp[0]]+'" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>'
         +'<path d="M50 8 L93 88 L50 88" fill="none" stroke="'+HEX[comp[1]]+'" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"/>'
-        +'</svg>'+(cbOn ? '<span class="cb" style="font-size:'+Math.round(sz*0.42)+'px">'+(CBGLYPH[T.col]||T.col)+'</span>' : '')+'</div>';
+        +'</svg>'+(cbOn ? '<span class="cb" style="font-size:'+Math.round(sz*0.42)+'px">'+(cbGlyph(T.col))+'</span>' : '')+'</div>';
       return;
     }
     h+=dot(T.col,T.r,T.c,"sq",true);   // …objectives are square (gates are square too, so squares read as "goals")
@@ -2638,7 +2640,7 @@ function renderPaths(){
         ctx.restore();
       }
       if(cbOn){ var ty=G.dir? y-s*0.09 : cy+s*0.02;
-        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*(G.dir?0.06:0.075); ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.31:0.42)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(CBGLYPH[G.col]||G.col,cx,ty); ctx.fillText(CBGLYPH[G.col]||G.col,cx,ty); }
+        ctx.globalAlpha=1; ctx.fillStyle="#fff"; ctx.strokeStyle=INK; ctx.lineWidth=s*(G.dir?0.06:0.075); ctx.lineJoin="round"; ctx.font="700 "+(s*(G.dir?0.31:0.42)*pop)+"px 'Fredoka',sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.strokeText(cbGlyph(G.col),cx,ty); ctx.fillText(cbGlyph(G.col),cx,ty); }
       ctx.restore();
     });
   }
@@ -2679,7 +2681,7 @@ function renderPaths(){
       ctx.fillText(""+K.n, cxk, cyk+s*0.012);
       if(cbOn){ ctx.globalAlpha=1; ctx.font="700 "+(s*0.27)+"px 'Fredoka',sans-serif"; ctx.fillStyle="#fff";
         ctx.strokeStyle=INK; ctx.lineWidth=s*0.06; ctx.lineJoin="round";
-        var kg=CBGLYPH[K.col]||K.col, ky=cyk+cw/2+s*0.10;
+        var kg=cbGlyph(K.col), ky=cyk+cw/2+s*0.10;
         ctx.strokeText(kg, cxk, ky); ctx.fillText(kg, cxk, ky); }
       ctx.restore();
     });
@@ -2688,7 +2690,7 @@ function renderPaths(){
   if(cbOn && junctions.length){
     ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.lineJoin="round";
     ctx.lineWidth=s*0.075; ctx.strokeStyle=INK; ctx.fillStyle="#fff";
-    junctions.forEach(function(J){ if(!J.cell) return; var g=CBGLYPH[J.sec]||J.sec, jx=J.cell[1]*s+s/2, jy=J.cell[0]*s+s/2+s*0.02;
+    junctions.forEach(function(J){ if(!J.cell) return; var g=cbGlyph(J.sec), jx=J.cell[1]*s+s/2, jy=J.cell[0]*s+s/2+s*0.02;
       ctx.font="700 "+(s*(g.length>1?0.34:0.44))+"px 'Fredoka',sans-serif";
       ctx.strokeText(g,jx,jy); ctx.fillText(g,jx,jy); });
     ctx.restore();
@@ -2965,6 +2967,7 @@ function applyLang(){
   document.querySelectorAll("[data-th]").forEach(function(el){ el.innerHTML=T(el.getAttribute("data-th")); });
   applyIconButtons();
   if(winPaint) winPaint();
+  if(cbOn) renderDots();   // the labels are letters of the color names
   var lb=document.getElementById("btnMenuLang"); if(lb){ lb.innerHTML=icn("globe",17)+(LANG==="tr"?"Türkçe":"English"); lb.setAttribute("aria-label", T("Language")); }
   var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
   [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"],["btnReset","Reset"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
