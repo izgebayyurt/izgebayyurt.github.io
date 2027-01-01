@@ -124,8 +124,38 @@ function buildCalendar() {
   return { epoch: "2026-11-01", epochDay: CAL_EPOCH, legacy: daily.length, more };
 }
 const calendar = buildCalendar();
-// level 1 carries its solution gestures so the shell can play the ghost-hand demo
-if (campaign.length && SOL.campaign[0].gest) campaign[0].demo = SOL.campaign[0].gest;
+
+/* HAND-PICKED LEVELS that replace generated ones IN PLACE (key = level number). The generated
+   openers were too hard: 5x5 from level 1, and the first wall, gate and two-line circle each
+   arrived on a tricky board. Progress is stored by position, so levels are only ever replaced,
+   never added, removed or moved. Applied after generation, so every other board stays as it was. */
+const PICKED = {
+  1: { n: 3, sq: [["R",0,0],["B",0,2]], ci: [["P",1,2]], walls: [], gates: [],
+    sol: [[[0,0],[0,1]],[[0,2],[0,1],[1,1],[1,0],[2,0],[2,1],[2,2],[1,2]]] },   // meet and carry on
+  2: { n: 3, sq: [["R",0,0],["Y",2,2]], ci: [["O",1,2]], walls: [], gates: [],
+    sol: [[[0,0],[1,0],[2,0],[2,1]],[[2,2],[2,1],[1,1],[0,1],[0,2],[1,2]]] },   // the straight way no longer covers the board
+  3: { n: 4, sq: [["B",0,1],["Y",0,0]], ci: [["G",2,2]], walls: [], gates: [],
+    sol: [[[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[3,2],[3,1]],[[0,0],[1,0],[2,0],[3,0],[3,1],[2,1],[1,1],[1,2],[2,2]]] },   // 4x4
+  4: { n: 4, sq: [["R",1,1],["B",0,3]], ci: [["P",2,1]], walls: [], gates: [],
+    sol: [[[1,1],[1,0],[0,0],[0,1],[0,2],[1,2],[2,2],[3,2]],[[0,3],[1,3],[2,3],[3,3],[3,2],[3,1],[3,0],[2,0],[2,1]]] },   // 4x4
+  5: { n: 4, sq: [["R",0,0],["Y",1,2]], ci: [["O",1,1]], walls: [], gates: [],
+    sol: [[[0,0],[0,1],[0,2],[0,3],[1,3],[2,3],[3,3],[3,2],[3,1]],[[1,2],[2,2],[2,1],[3,1],[3,0],[2,0],[1,0],[1,1]]] },   // 4x4
+  6: { n: 5, sq: [["B",3,4],["Y",3,1]], ci: [["G",1,3]], walls: [], gates: [],
+    sol: [[[3,4],[4,4],[4,3],[3,3],[2,3],[2,4],[1,4],[0,4],[0,3],[0,2],[0,1],[0,0],[1,0]],[[3,1],[2,1],[1,1],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[3,2],[2,2],[1,2],[1,3]]] },   // first 5x5
+  7: { n: 5, sq: [["R",2,0],["B",4,1]], ci: [["P",3,3]], walls: [], gates: [],
+    sol: [[[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[0,4],[1,4],[2,4],[3,4],[4,4],[4,3],[4,2],[3,2]],[[4,1],[4,0],[3,0],[3,1],[3,2],[2,2],[2,1],[1,1],[1,2],[1,3],[2,3],[3,3]]] },   // 5x5
+  10: { n: 4, sq: [["R",2,3],["Y",3,0]], ci: [["O",2,2]], walls: [[1,1]], gates: [],
+    sol: [[[2,3],[3,3],[3,2],[3,1],[2,1],[2,0]],[[3,0],[2,0],[1,0],[0,0],[0,1],[0,2],[0,3],[1,3],[1,2],[2,2]]] },   // first wall
+  11: { n: 4, sq: [["B",1,0],["Y",3,1]], ci: [["G",3,2]], walls: [], gates: [["Y",1,1]],
+    sol: [[[1,0],[0,0],[0,1],[0,2],[0,3],[1,3],[2,3]],[[3,1],[3,0],[2,0],[2,1],[1,1],[1,2],[2,2],[2,3],[3,3],[3,2]]] },   // first gate
+  51: { n: 4, sq: [["R",1,3],["B",0,1],["Y",3,0]], ci: [["P",1,1],["G",2,2]], walls: [], gates: [],
+    sol: [[[1,3],[0,3],[0,2]],[[0,1],[0,0],[1,0],[2,0],[2,1],[3,1]],[[0,1],[0,2],[1,2],[1,1]],[[3,0],[3,1],[3,2],[3,3],[2,3],[2,2]]] },   // first two-line circle
+  52: { n: 4, sq: [["B",0,3],["R",0,2],["Y",1,1]], ci: [["P",3,2],["O",2,1]], walls: [], gates: [],
+    sol: [[[0,3],[1,3],[2,3]],[[0,2],[0,1],[0,0],[1,0]],[[0,2],[1,2],[2,2],[2,3],[3,3],[3,2]],[[1,1],[1,0],[2,0],[3,0],[3,1],[2,1]]] },   // two-line circle again
+  53: { n: 5, sq: [["R",1,1],["Y",2,4],["B",0,1]], ci: [["O",1,3],["G",3,2]], walls: [], gates: [],
+    sol: [[[1,1],[2,1],[2,2],[1,2],[0,2],[0,3],[0,4],[1,4]],[[2,4],[1,4],[1,3]],[[2,4],[2,3],[3,3],[3,4],[4,4],[4,3],[4,2],[4,1]],[[0,1],[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[3,1],[3,2]]] },   // two lines on 5x5
+};
+for (const [no, lv] of Object.entries(PICKED)) { campaign[no - 1] = lv; SOL.campaign[no - 1] = { lv, edges: null, gest: lv.sol }; }
 
 // chapter map for the shell: free players unlock each chapter by solving 2/3 of the previous
 const CHAPTERS = [
@@ -135,15 +165,15 @@ const CHAPTERS = [
 // side packs use their own rng stream so campaign/daily stay byte-identical per seed
 const pk = genPacks(seed + 777);
 SOL.packs = pk.sols;
-// each mechanic pack's level 1 carries its solution as `demo` so the shell's
-// ghost hand can teach the mechanic (mix is combos of already-taught ones)
+// each mechanic pack's level 1 keeps its solution under the older name `demo` (the shell reads
+// either; the mechanics are taught by the practice boards in flow2.html)
 pk.packs.forEach((p) => { if (p.id !== "mix" && pk.sols[p.id][0]) p.levels[0].demo = pk.sols[p.id][0].gest; });
 pk.packs.forEach((p) => process.stderr.write(`pack ${p.id}: ${p.levels.length} levels\n`));
 
 // hint data: every level carries its solution strokes as `sol` so the shell can
 // reveal a ghost of one pipe (rewarded-ad hints). Skip levels that already ship the
-// same strokes as `demo` (tutorial/pack level 1) — the shell falls back to `demo`.
-campaign.forEach((lv, i) => { if (!lv.demo && SOL.campaign[i]) lv.sol = SOL.campaign[i].gest; });
+// same strokes as `demo` (pack level 1) — the shell falls back to `demo`.
+campaign.forEach((lv, i) => { if (SOL.campaign[i]) lv.sol = SOL.campaign[i].gest; });
 daily.forEach((lv, i) => { if (!lv.demo && SOL.daily[i]) lv.sol = SOL.daily[i].gest; });
 pk.packs.forEach((p) => p.levels.forEach((lv, k) => {
   if (lv.demo) return;

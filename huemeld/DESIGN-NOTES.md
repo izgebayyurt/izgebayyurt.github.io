@@ -28,6 +28,29 @@ Two structural facts shaped everything:
   iterate, trivial to ship, but it makes discipline (state model, test hooks)
   more important, not less.
 
+### Teaching and fairness (added in 1.3)
+
+The first version let you make moves that could never win and didn't say so. Five rules fixed that:
+
+- **Line limit.** A circle holds as many lines as there are stars (and prisms) needing its color
+  (`E.max` in `applyLevel`). Dragging from a full circle redraws a line instead of adding one.
+- **Lines wait.** A line stopped at a star because its color is wrong goes in by itself once it's
+  mixed right (`waits`, `settleWaits`). So the same lines win in any order. Before, the reverse
+  order won on 0 of 250 campaign levels.
+- **Say what's missing.** When every star is lit, or no cell is empty, `boardNote()` names the one
+  thing left. It's written under the level name and marked on the board, never over it.
+- **Practice boards** (`LESSONS`) teach each idea right before the first level that needs it, in
+  every mode. The player does the drawing. "Known" is worked out fresh each time (`knows`), from
+  finished boards or solved levels, so a restored save never repeats them.
+- **A hint must be possible to follow.** `hintBlock()` finds the first cell where a line that isn't
+  part of the solution stands in the way; it gets an X, and the message says to erase that line.
+- **"Not now" means not now.** `rewarded(cb, still)` asks `still()` right before a video starts, so
+  one that was declined, or isn't needed any more, never plays.
+- **A new phone waits for iCloud.** The first read can come back empty. For a week after the install
+  `native.js` keeps looking, and it never writes over a save that holds more progress.
+- **Openers are hand-picked** (`PICKED` in `tools/flow-app.mjs`) and replaced in place, because
+  progress is stored by level position.
+
 ---
 
 ## 2. The engine: one source of truth beats scattered mutation

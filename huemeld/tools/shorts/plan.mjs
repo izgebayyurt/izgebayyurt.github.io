@@ -72,7 +72,7 @@ export function planFor(dateStr, data, force = {}) {
   let mech = null, lv = null;
 
   if (format === "howto") {
-    // the first chapters: 5×5, two lines that mix (levels 10+ add a gate, which gets explained too)
+    // the first chapter: 4×4 and 5×5, two lines that mix (levels 11+ add a gate, which gets explained too)
     const i = force.level != null ? force.level : 3 + ((round * 7) % 17);
     plan.levels = [{ kind: "campaign", i }];
     plan.hook = pick(HOOKS.howto, round);
@@ -80,7 +80,8 @@ export function planFor(dateStr, data, force = {}) {
     plan.teach = true;
   } else if (format === "solve") {
     // campaign levels 20-99: still approachable, a bit more to chew on (stride 33 is coprime with 80)
-    const i = force.level != null ? force.level : 20 + ((round * 33) % 80);
+    let i = force.level != null ? force.level : 20 + ((round * 33) % 80);
+    if (force.level == null && i >= 50 && i <= 52) i += 3;   // levels 51-53 are tiny teaching boards
     plan.levels = [{ kind: "campaign", i }];
     lv = i + 1;
     plan.hook = pick(HOOKS.solve, round);

@@ -45,7 +45,7 @@ Consequences for store setup:
   2. `https://izgebayyurt.github.io/app-ads.txt` (repo root `app-ads.txt`) lists `google.com, pub-1320023287922220, DIRECT, f08c47fec0942fa0`. AdMob looks for it on the root of the **developer website**, which on the App Store is the **Marketing URL**:
      - App Store Connect → Huemeld → **+ (new iOS version)** → on that version's page, **Marketing URL** = `https://izgebayyurt.github.io/` (the field is only editable on a version being prepared, so set it with the next update).
      - Once that version is **live**, the App Store page shows a **"Developer Website"** link at the bottom. Then AdMob → **Apps → app-ads.txt → Check for updates** (can take ~24 h).
-- [x] **Rate button: Apple ID filled in** (`IOS_APP_ID = "6790184709"` in `native.js`). Settings → **Rate Huemeld ★** opens the App Store write-review page.
+- [x] **Rate button: Apple ID filled in** (`IOS_APP_ID = "6790184709"` in `native.js`). Settings → **Rate Huemeld** opens the App Store write-review page.
 - [ ] **Register your iPhone as a test device** (AdMob matches it by its advertising ID, IDFA, which iOS only reveals when tracking is allowed):
   1. iPhone → Settings → Privacy & Security → **Tracking** → turn on **Allow Apps to Request to Track**; in Huemeld tap **Allow** on the tracking prompt (or allow it on that Tracking screen).
   2. Read the IDFA with a free helper app, e.g. **"My Device ID by AppsFlyer"** (allow tracking in it too). It must not be all zeros.
@@ -152,11 +152,15 @@ Notes:
   - [ ] Settings shows **✦ Huemeld Pro · $2.99** (the store's localized price), **Restore Purchases** and **Privacy choices** (no "Remove Ads" — it's retired; all hidden on web, bridge-gated).
   - [ ] Past the 5-level teaser in a pack (or on a past day in **Daily Calendar**), tapping a locked puzzle → **"Watch for 8 keys"** (rewarded test video) → that puzzle opens and 7 keys are left; the next locked puzzle you tap opens for a key straight away. **Huemeld Pro** unlocks everything with no video.
   - [ ] Sandbox-buy Huemeld Pro (ASC → Users & Access → Sandbox Testers for a test Apple ID) → all packs, Medley, every past daily and locked chapters open instantly; the menu's **Go Pro** button disappears.
-  - [ ] **Review prompt** (`@capacitor-community/in-app-review`, Apple's own rating sheet): it asks once total solves reach 15 (then 60, 150, every 200 more), ~1 s after the win card of a level solved **without a hint**, at most once per 60 days and never within a minute of a video. Apple decides whether the sheet really shows: it **always** shows in a debug build run from Xcode, **never** in TestFlight, and at most 3 times a year in the store build. Quick check from Xcode: Safari → Develop → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint → the sheet appears over the win card.
-  - [ ] Settings → **Rate Huemeld ★** (once `IOS_APP_ID` is set) → the App Store opens on Huemeld's "Write a Review" page.
+  - [ ] **Review prompt** (`@capacitor-community/in-app-review`, Apple's own rating sheet): it asks once total solves reach 15 (then 60, 150, every 200 more), ~2.5 s after a level is solved **without a hint**, at most once per 60 days and never within a minute of a video. Apple decides whether the sheet really shows: it **always** shows in a debug build run from Xcode, **never** in TestFlight, and at most 3 times a year in the store build. Quick check from Xcode: Safari → Develop → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint → the sheet appears over the solved board.
+  - [ ] Settings → **Rate Huemeld** (once `IOS_APP_ID` is set) → the App Store opens on Huemeld's "Write a Review" page.
   - [ ] Delete app, reinstall → progress is back (iCloud), but Pro is **not** (purchases don't ride along in the iCloud save) → Settings → **Restore Purchases** → "Purchases restored!" and Pro comes back.
-  - [ ] Open a pack for the first time → the "New mechanic" card pops once; **Watch how it works** runs the ghost demo and returns; the card never re-appears; the pack's picker page has "How it works" to rewatch.
+  - [ ] Fresh install → **Play** opens the **practice boards** (draw, cover, mix, fix, both together), then level 1. Close the app halfway → they come back next time. **Skip** goes straight to the level. None of them counts as a solved level.
+  - [ ] Level 11 (gates), level 51 (two lines from one circle), and the first level of each pack open with their own practice board once; the pack's page has "How … works" to replay it.
+  - [ ] Drag from a circle that already has its line → the line is redrawn; **Undo** brings the old one back. Same after **Reset**.
   - [ ] Play a few levels, background the app (saves push to iCloud), delete it, reinstall from TestFlight → progress is back after first launch (same iCloud account).
+  - [ ] Same, on a second device that has never had the app → progress shows up within a minute or two, and the first device still has all of it.
+  - [ ] Free player: Hint → **Watch video** → **Not now** before it starts → no video plays, and the card closes.
 - [x] Release flags are already set: `USE_TEST_ADS = false` in `native.js`, `UNLOCK_ALL = false` in `huemeld/flow2.html`. The TestFlight build **is** the build you submit (just keep testing on a registered test device).
 
 ## 8. Store listing (paste-ready)

@@ -48,6 +48,7 @@ var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
   var attAsked = false, attInFlight = false;
   var rewardReady = false, rewardGot = false, rewardCb = null, rewardWired = false;
   var rewardLoading = null, rewardShowing = false;
+  var rewardAsk = null;   // the request whose video is still loading: {cb, still}
   // hold the game's audio while a full-screen ad plays (focus/pageshow can't restart it)
   function audioOff() { if (window.__audioHold) window.__audioHold("ad", true); else if (window.__suspendAudio) window.__suspendAudio(); }
   function audioOn() { lastAdEnd = Date.now(); if (window.__audioHold) window.__audioHold("ad", false); else if (window.__resumeAudio) window.__resumeAudio(); }
@@ -148,16 +149,30 @@ var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
     interstitial: function (cb) { if (cb) cb(); },   // retired: no interstitials (kept as a no-op)
     /* cb(got, reason): got=true only when the video played to the end.
        reason: "unavailable" (no video could load in time / failed to show),
-               "closed" (closed early), "busy" (one is already playing). */
-    rewarded: function (cb) {
+               "closed" (closed early), "busy" (one is already playing or on its way),
+               "cancelled" (the player changed their mind while it was loading).
+       still() is asked right before the video starts: false = not wanted any more. */
+    rewarded: function (cb, still) {
       if (!AdMob) { cb(false, "unavailable"); return; }
       if (rewardShowing) { cb(false, "busy"); return; }
-      rewardShowing = true;
+      if (rewardAsk) {
+        if (!rewardAsk.still || rewardAsk.still()) { cb(false, "busy"); return; }
+        var old = rewardAsk; rewardAsk = null; old.cb(false, "cancelled");   // declined earlier: this one takes its place
+      }
+      var ask = rewardAsk = { cb: cb, still: still };
+      function gone() {   // replaced, or declined while loading? (the loaded video waits for the next request)
+        if (rewardAsk !== ask) return true;
+        if (!still || still()) return false;
+        rewardAsk = null; cb(false, "cancelled"); return true;
+      }
       // not loaded yet (first tap after launch, slow network)? wait up to 8 s for it
       var timeout = new Promise(function (res) { setTimeout(function () { res(false); }, 8000); });
       Promise.race([prepareReward(), timeout]).then(function (ok) {
-        if (!ok || !rewardReady) { rewardShowing = false; cb(false, "unavailable"); return; }
+        if (gone()) return;
+        if (!ok || !rewardReady) { rewardAsk = null; cb(false, "unavailable"); return; }
         ensureATT().then(function () {
+          if (gone()) return;
+          rewardAsk = null; rewardShowing = true;
           rewardGot = false; rewardCb = cb; rewardReady = false;
           audioOff();   // a full-screen ad doesn't hide the webview: silence the game music
           AdMob.showRewardVideoAd().catch(function () {
@@ -249,24 +264,67 @@ var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
       else fromPrefs(null);
     });
   }
+  /* A NEW PHONE: iCloud can take a while to hand over the old save, so the first read may
+     find nothing. Until it turns up (or a week after the install) keep looking - a few times
+     after each launch and before every write - and never write over a save that holds more
+     progress than this phone has. */
+  var WAIT_KEY = "hm_cloudwait", WAIT_MS = 7 * 864e5;
+  if (freshInstall && CloudKV && !localStorage.getItem(WAIT_KEY)) localStorage.setItem(WAIT_KEY, "" + Date.now());
+  function waitingForCloud() {
+    var t = +(localStorage.getItem(WAIT_KEY) || 0);
+    if (!CloudKV || !t) return false;
+    if (Date.now() - t < WAIT_MS) return true;
+    localStorage.removeItem(WAIT_KEY); return false;
+  }
+  function parsed(v) { try { var o = JSON.parse(v); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }
+  function progress(o) {   // puzzles solved in a save
+    var n = Object.keys(parsed(o.hm_flow2_done) || {}).length + Object.keys(parsed(o.hm_flow2_daily) || {}).length;
+    var pd = parsed(o.hm_flow2_packdone) || {};
+    Object.keys(pd).forEach(function (k) { n += Object.keys(pd[k] || {}).length; });
+    return n;
+  }
+  function addMissing(a, b) {   // what only b has goes into a
+    Object.keys(b).forEach(function (k) {
+      if (a[k] == null) a[k] = b[k];
+      else if (typeof a[k] === "object" && typeof b[k] === "object") addMissing(a[k], b[k]);
+    });
+    return a;
+  }
+  /* put a save on this phone (levels solved here in the meantime are kept) and reload once.
+     false = it isn't further along than this phone, so nothing changed */
+  function applySave(v) {
+    var o = parsed(v); if (!o || sessionStorage.getItem("hm_restored")) return false;
+    var here = progress(parsed(collectSave())), n = 0;
+    if (!(progress(o) > here || (freshInstall && !here))) return false;
+    Object.keys(o).forEach(function (k) {
+      if (!saveable(k) || o[k] == null) return;
+      var a = parsed(o[k]), b = a && parsed(localStorage.getItem(k));
+      localStorage.setItem(k, b ? JSON.stringify(addMissing(a, b)) : o[k]); n++;
+    });
+    if (!n) return false;
+    if (o.hm_flow2_streak == null) localStorage.removeItem("hm_flow2_streak");   // a save from before streaks: the game rebuilds it from the days solved
+    localStorage.removeItem(WAIT_KEY);
+    sessionStorage.setItem("hm_restored", "1"); location.reload();
+    return true;
+  }
   function pushSave() {
     if (!CloudKV && !Prefs) return;
     var save = collectSave();
     if (save === lastPushed || save === "{}") return;   // nothing new / nothing at all
-    lastPushed = save;
-    durableSet(save);
+    if (!waitingForCloud()) { lastPushed = save; durableSet(save); return; }
+    if (rewardShowing || !progress(parsed(save))) return;
+    durableGet().then(function (v) { if (v && applySave(v)) return; lastPushed = save; durableSet(save); });
   }
   function restoreSave() {
     if (!CloudKV && !Prefs) return;
-    // only a FRESH install restores (no progress before this page loaded); one reload applies it
-    if (!freshInstall || sessionStorage.getItem("hm_restored")) return;
-    durableGet().then(function (v) {
-      if (!v) return;
-      var o; try { o = JSON.parse(v); } catch (e) { return; }
-      var n = 0;
-      Object.keys(o).forEach(function (k) { if (saveable(k) && o[k] != null) { localStorage.setItem(k, o[k]); n++; } });
-      if (n) { sessionStorage.setItem("hm_restored", "1"); location.reload(); }
-    }).catch(function () {});
+    // a FRESH install restores (no progress before this page loaded), and so does one still waiting for iCloud
+    if (!(freshInstall || waitingForCloud()) || sessionStorage.getItem("hm_restored")) return;
+    var gaps = [1500, 2500, 4000, 7000, 15000, 30000, 60000];
+    (function look(i) {
+      var again = function () { if (i < gaps.length && waitingForCloud()) setTimeout(function () { look(i + 1); }, gaps[i]); };
+      if (rewardShowing) { again(); return; }   // never reload under a video
+      durableGet().then(function (v) { if (!(v && applySave(v))) again(); });
+    })(0);
   }
   // push whenever the app backgrounds, plus a slow heartbeat while playing
   document.addEventListener("visibilitychange", function () { if (document.hidden) pushSave(); });
