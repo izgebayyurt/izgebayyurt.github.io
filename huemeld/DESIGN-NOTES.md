@@ -28,6 +28,23 @@ Two structural facts shaped everything:
   iterate, trivial to ship, but it makes discipline (state model, test hooks)
   more important, not less.
 
+### Teaching and fairness (added in 1.3)
+
+The first version let you make moves that could never win and didn't say so. Five rules fixed that:
+
+- **Line limit.** A circle holds as many lines as there are stars (and prisms) needing its color
+  (`E.max` in `applyLevel`). Dragging from a full circle redraws a line instead of adding one.
+- **Lines wait.** A line stopped at a star because its color is wrong goes in by itself once it's
+  mixed right (`waits`, `settleWaits`). So the same lines win in any order. Before, the reverse
+  order won on 0 of 250 campaign levels.
+- **Say what's missing.** When every star is lit, or no cell is empty, `boardNote()` names the one
+  thing left. It's written under the level name and marked on the board, never over it.
+- **Practice boards** (`LESSONS`) teach each idea right before the first level that needs it, in
+  every mode. The player does the drawing. "Known" is worked out fresh each time (`knows`), from
+  finished boards or solved levels, so a restored save never repeats them.
+- **Openers are hand-picked** (`PICKED` in `tools/flow-app.mjs`) and replaced in place, because
+  progress is stored by level position.
+
 ---
 
 ## 2. The engine: one source of truth beats scattered mutation

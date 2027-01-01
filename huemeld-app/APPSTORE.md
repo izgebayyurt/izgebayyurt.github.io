@@ -155,7 +155,9 @@ Notes:
   - [ ] **Review prompt** (`@capacitor-community/in-app-review`, Apple's own rating sheet): it asks once total solves reach 15 (then 60, 150, every 200 more), ~2.5 s after a level is solved **without a hint**, at most once per 60 days and never within a minute of a video. Apple decides whether the sheet really shows: it **always** shows in a debug build run from Xcode, **never** in TestFlight, and at most 3 times a year in the store build. Quick check from Xcode: Safari → Develop → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint → the sheet appears over the solved board.
   - [ ] Settings → **Rate Huemeld** (once `IOS_APP_ID` is set) → the App Store opens on Huemeld's "Write a Review" page.
   - [ ] Delete app, reinstall → progress is back (iCloud), but Pro is **not** (purchases don't ride along in the iCloud save) → Settings → **Restore Purchases** → "Purchases restored!" and Pro comes back.
-  - [ ] Open a pack for the first time → the "New mechanic" card pops once; **Watch how it works** runs the ghost demo and returns; the card never re-appears; the pack's picker page has "How it works" to rewatch.
+  - [ ] Fresh install → **Play** opens the **practice boards** (draw, cover, mix, fix, both together), then level 1. Close the app halfway → they come back next time. **Skip** goes straight to the level. None of them counts as a solved level.
+  - [ ] Level 11 (gates), level 51 (two lines from one circle), and the first level of each pack open with their own practice board once; the pack's page has "How … works" to replay it.
+  - [ ] Drag from a circle that already has its line → the line is redrawn; **Undo** brings the old one back. Same after **Reset**.
   - [ ] Play a few levels, background the app (saves push to iCloud), delete it, reinstall from TestFlight → progress is back after first launch (same iCloud account).
 - [x] Release flags are already set: `USE_TEST_ADS = false` in `native.js`, `UNLOCK_ALL = false` in `huemeld/flow2.html`. The TestFlight build **is** the build you submit (just keep testing on a registered test device).
 

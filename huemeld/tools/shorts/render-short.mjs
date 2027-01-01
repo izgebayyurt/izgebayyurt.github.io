@@ -72,7 +72,7 @@ function pageKit() {
   S.note = (f, d, o) => S.sfx.push([performance.now() - S.t0, f, d, o || {}]);
   const css = document.createElement("style");
   css.textContent = `
-    .top, #btnHelp, #btnPrev, #btnNext, .actionbar, #toast, #ovWin, .demoban { visibility:hidden !important; }
+    .top, #btnHelp, #btnPrev, #btnNext, .actionbar, #toast { visibility:hidden !important; }
     #sh { position:fixed; inset:0; pointer-events:none; z-index:9999; font-family:var(--font-d); color:var(--ink); }
     #shHook { position:absolute; left:16px; right:16px; top:34px; text-align:center; }
     #shHook b { display:block; font-size:28px; min-height:64px; display:flex; align-items:flex-end; justify-content:center; line-height:1.12; font-weight:700; text-shadow:0 3px 0 var(--shadow); }
@@ -173,7 +173,7 @@ async function main() {
   await page.addInitScript((theme) => {
     localStorage.clear();
     const mech = { gates: 1, ice: 1, brown: 1, arrows: 1, portals: 1, bridges: 1, prisms: 1, tally: 1 };
-    Object.entries({ hm_flow2_seen: "1", hm_flow2_gatesmig: "1", hm_flow2_erasetip: "1", hm_flow2_forktip: "1", hm_flow2_music: "0", hm_flow2_sound: "1", hm_flow2_lang: "en",
+    Object.entries({ hm_flow2_seen: "1", hm_flow2_core: "1", hm_flow2_gatesmig: "1", hm_flow2_erasetip: "1", hm_flow2_forktip: "1", hm_flow2_music: "0", hm_flow2_sound: "1", hm_flow2_lang: "en",
       hm_flow2_theme: theme, hm_flow2_mech: JSON.stringify(mech) }).forEach(([k, v]) => localStorage.setItem(k, v));
   }, plan.theme);
   await page.goto(`${base}/huemeld/flow2.html`);

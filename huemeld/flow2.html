@@ -65,6 +65,9 @@ h1{ font-family:var(--font-d); font-weight:700; font-size:24px; line-height:1; }
 .covbar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#57c268,#8fd39b); transition:width .18s; }
 .cov{ font-size:11.5px; font-weight:800; color:var(--ink-soft); letter-spacing:.5px; }
 /* a solved board: no pop-up. The line under the level name says so, and the button row turns into Next */
+.notemsg{ display:none; height:16px; margin-top:3px; font-family:var(--font-d); font-weight:600; font-size:13.5px; line-height:16px; color:var(--ink); white-space:nowrap; }
+body.noted .notemsg{ display:block; animation:wonin .2s ease-out both; }
+body.noted .covwrap, body.won .notemsg{ display:none; }
 .winmsg{ display:none; height:16px; margin-top:3px; font-family:var(--font-d); font-weight:700; font-size:13.5px; line-height:16px; color:var(--good); }   /* .covwrap's height, fixed: a second line spills into the gap above the board instead of pushing it down */
 body.won .winmsg{ display:block; animation:wonin .3s ease-out both; }
 body.won .covwrap{ display:none; }
@@ -85,12 +88,21 @@ body.won .covwrap{ display:none; }
 .dot.ci{ border-radius:50%; }
 .dot.prism2{ border:none; background:transparent; box-shadow:none; }
 .dot.prism2.donept{ box-shadow:none; filter:drop-shadow(0 0 6px rgba(87,194,104,.9)) drop-shadow(0 0 2px #fff); border-radius:0; }
-.dot .st{ position:relative; z-index:2; color:#fff; font-size:13px; -webkit-text-stroke:1px var(--line); font-family:var(--font-d); font-weight:700; }
-/* an unfilled goal gently pulses its ✦ star to read as "fill me"; stops once delivered (.donept) */
-@keyframes starPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.34); } }
+/* the ✦ is dark until its star is lit, then bright white with a ring around the square */
+.dot .st{ position:relative; z-index:2; color:rgba(20,16,25,.4); line-height:1; font-family:var(--font-d); font-weight:700; }
+.dot.donept .st{ color:#fff; text-shadow:0 0 2px var(--line), 0 0 2px var(--line), 0 0 8px #fff; }
+/* an unlit star gently pulses to read as "fill me"; stops once lit (.donept) */
+@keyframes starPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.16); } }
 .dot.sq:not(.donept) .st{ display:inline-block; animation:starPulse 1.7s ease-in-out infinite; }
 @media (prefers-reduced-motion:reduce){ .dot.sq:not(.donept) .st{ animation:none; } }
-.dot.donept{ box-shadow:0 0 0 3px #fff, 0 0 10px 2px rgba(87,194,104,.6); }
+.dot.donept{ box-shadow:0 0 0 3px #fff, 0 0 0 5.5px var(--line), 0 0 12px 5px rgba(87,194,104,.6); }
+/* "not this color": a small shake; .asking shows the circle colors the star is made of */
+@keyframes nope{ 0%,100%{ transform:none; } 25%{ transform:translateX(-4px); } 75%{ transform:translateX(4px); } }
+.dot.nope{ animation:nope .12s linear 2; }
+.dot .needs{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-wrap:wrap; align-content:center; gap:6%; z-index:3; }
+.dot .needs i{ width:35%; height:35%; border-radius:50%; border:2px solid var(--line); display:flex; align-items:center; justify-content:center; font-style:normal; font-family:var(--font-d); font-weight:700; line-height:1; color:#fff; text-shadow:0 0 2px var(--line), 0 0 2px var(--line), 0 0 2px var(--line); }
+.dot.asking .needs{ display:flex; animation:wonin .15s ease-out both; }
+.dot.asking .st, .dot.asking .cb{ visibility:hidden; }
 @keyframes dotBounce{ 0%{transform:scale(1)} 32%{transform:scale(1.24)} 66%{transform:scale(.93)} 100%{transform:scale(1)} }
 .dot.bounce{ animation:dotBounce .42s cubic-bezier(.34,1.7,.6,1); }
 @keyframes starSpin{ to{ transform:rotate(360deg) } }
@@ -100,10 +112,11 @@ body.won .covwrap{ display:none; }
 @keyframes discPop{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.4) } 16%{ opacity:1; transform:translate(-50%,-90%) scale(1.18) } 42%{ transform:translate(-50%,-112%) scale(1) } 100%{ opacity:0; transform:translate(-50%,-178%) scale(1) } }
 .dot.winspin{ animation:dotWin .7s ease-in-out infinite; }
 .toast{
-  position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:60;   /* above .ov panels (40): purchase/video feedback shows while they're open */
+  position:fixed; left:0; right:0; width:fit-content; margin:0 auto; z-index:60;   /* above .ov panels (40): purchase/video feedback shows while they're open */
+  bottom:calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));   /* the bottom of the screen, between the corner buttons: never over the board */
   background:var(--line); color:#fff; font-family:var(--font-d); font-weight:600; font-size:13px;
   padding:8px 18px; border-radius:16px; opacity:0; pointer-events:none; transition:opacity .2s;
-  white-space:normal; max-width:calc(var(--bw) - 28px); text-align:center; line-height:1.35;
+  white-space:normal; max-width:min(420px, calc(100vw - 136px)); text-align:center; line-height:1.35;
 }
 .toast.show{ opacity:1; }
 .ov{
@@ -198,7 +211,7 @@ body.won .covwrap{ display:none; }
 .pickcard .pcsub{ font-size:11px; color:var(--ink-soft); font-weight:600; line-height:1.3; }
 .pickcard .pcprog{ margin-left:auto; font-size:12px; font-weight:800; color:var(--ink-soft); white-space:nowrap; padding-left:8px; }
 .mk.pickback, .mk.pickx{ height:44px; padding:0 18px; font-size:14px; background:var(--card); color:var(--ink); }
-#ovMech,#ovDemoEnd,#ovLang{ position:fixed; border-radius:0; background:rgba(10,7,16,.9); }
+#ovLang{ position:fixed; border-radius:0; background:rgba(10,7,16,.9); }
 #ovLang .panel{ max-width:300px; }
 #ovLang .mk{ width:100%; }
 .langrow{ display:flex; align-items:center; justify-content:space-between; background:var(--card); color:var(--ink); }
@@ -206,10 +219,6 @@ body.won .covwrap{ display:none; }
 .langrow .lgcheck{ opacity:0; }
 .langrow.cur .lgcheck{ opacity:1; }
 #ovSet{ position:fixed; border-radius:0; background:rgba(10,7,16,.92); }   /* full-screen fade: cover the top bar + nav, not just the board */
-#ovMech .panel,#ovDemoEnd .panel{ max-width:320px; }
-#ovMech .mk,#ovDemoEnd .mk{ width:100%; height:58px; padding:0 12px; margin-top:10px; }
-.mechicon{ margin:2px 0 6px; }
-.mechblurb{ font-size:14px !important; margin-top:2px; }
 .mk.mechhow{ height:40px; padding:0 16px; font-size:13.5px; background:#bfe3ff; margin-top:8px; }
 /* hub action buttons: full card width, generous tap targets */
 #ovPick .panel > .mk{ width:100%; max-width:280px; height:58px; flex:0 0 auto; margin:10px auto 0; padding:0 12px; font-size:18px; }
@@ -254,21 +263,41 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 .cdots{ display:flex; gap:6px; justify-content:center; margin-top:14px; }
 .cdots i{ width:8px; height:8px; border-radius:50%; background:rgba(44,39,51,.2); }
 .cdots i.on{ background:var(--ink); }
-.coachmix{ display:flex; gap:14px; justify-content:center; align-items:center; margin-bottom:10px; min-height:0; flex-wrap:wrap; }
-.rules{ text-align:left; margin:4px auto 12px; max-width:270px; }
+.coachmix{ display:flex; gap:6px 12px; justify-content:center; align-items:center; margin-bottom:8px; min-height:0; flex-wrap:wrap; }
+.rules{ text-align:left; margin:4px auto 0; max-width:270px; }
+/* How to play: the rules scroll on a small phone, the two buttons always show */
+#ovHelp{ position:fixed; border-radius:0; background:rgba(10,7,16,.92); }
+#ovHelp .panel{ width:min(340px,92%); max-width:none; max-height:94vh; display:flex; flex-direction:column; padding:20px 22px 18px; }
+#ovHelp .rules{ flex:0 1 auto; min-height:0; overflow-y:auto; touch-action:pan-y; }
+#ovHelp .helpbtns{ display:flex; gap:10px; margin-top:14px; flex:0 0 auto; }
+#ovHelp .helpbtns .mk{ flex:1 1 0; min-width:0; height:50px; margin:0; padding:0 8px; font-size:14.5px; line-height:1.15; }
 .rules p{ margin:7px 0; font-size:14px; }
 .rules b{ color:var(--ink); }
 .coachmix .mx{ display:flex; align-items:center; gap:3px; font-family:var(--font-d); font-weight:700; font-size:15px; color:var(--ink-soft); }
-.coachmix .sw{ width:22px; height:22px; border:2.5px solid var(--line); box-shadow:1px 1.5px 0 var(--shadow); }
+.coachmix .sw{ width:19px; height:19px; border:2.5px solid var(--line); box-shadow:1px 1.5px 0 var(--shadow); }
 .coachmix .sw.sq{ border-radius:30%; } .coachmix .sw.ci{ border-radius:50%; }
-/* demo "ghost hand" + caption banner + skip */
+/* the fingertip: double-taps a line (the erase tip), or traces the next cells on a practice board */
 @keyframes ghostDbl{ 0%,62%,100%{ transform:scale(1) } 12%,40%{ transform:scale(.68) } 26%{ transform:scale(1.04) } }
 .ghost.dbl{ animation:ghostDbl .95s ease-in-out 3; }
-.ghost{ position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; left:0; top:0; border-radius:50%; background:rgba(255,255,255,.5); border:3px solid rgba(44,39,51,.55); box-shadow:0 3px 7px rgba(44,39,51,.32), inset 0 0 0 5px rgba(255,255,255,.35); z-index:9; pointer-events:none; display:none; transition:left .5s cubic-bezier(.4,0,.2,1), top .5s cubic-bezier(.4,0,.2,1); }
-.demoban{ width:var(--bw); min-height:46px; margin:0 auto 8px; display:none; align-items:center; justify-content:center; background:var(--line); color:#fff; font-family:var(--font-d); font-weight:600; font-size:13.5px; line-height:1.3; padding:8px 16px; border-radius:14px; box-shadow:0 3px 0 var(--shadow); text-align:center; }
-.demoban.show{ display:flex; }
-.demoskip{ display:none; margin:10px auto 0; }
-.demoskip.show{ display:block; }
+.ghost{ position:absolute; width:40px; height:40px; margin:-20px 0 0 -20px; left:0; top:0; border-radius:50%; background:rgba(255,255,255,.5); border:3px solid rgba(44,39,51,.55); box-shadow:0 3px 7px rgba(44,39,51,.32), inset 0 0 0 5px rgba(255,255,255,.35); z-index:9; pointer-events:none; display:none; opacity:0; transition:left .34s linear, top .34s linear, opacity .25s; }
+.ghost.show{ opacity:1; }
+@media (max-height:430px){ .notemsg{ font-size:10px; } }   /* a phone on its side: the board is small, so is the room between the arrows */
+/* practice boards: the caption takes the level name's place, Skip the button row's - so the
+   board sits exactly where the real levels have it */
+.top{ position:relative; }
+.lessondots{ position:absolute; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+.lessondots i{ width:8px; height:8px; border-radius:50%; background:var(--ink-soft); opacity:.35; }
+.lessondots i.past{ opacity:.8; } .lessondots i.on{ background:#ffd15c; opacity:1; box-shadow:0 0 0 2px var(--line); }
+body.lesson #btnPick{ visibility:hidden; }
+body.lesson #btnPrev, body.lesson #btnNext, body.lesson .covwrap, body.lesson .notemsg, body.lesson .winmsg,
+body.lesson #btnUndo, body.lesson #btnReset, body.lesson:not(.menuopen) .helpfab{ display:none; }
+body.lesson #btnHint{ display:none !important; }   /* !important: updateHintUI sets display inline */
+body.lesson .lvbar{ justify-content:center; }
+body.lesson .lvname.ok{ color:var(--good); }
+body.lesson .lvname{ display:flex; align-items:center; justify-content:center; height:40px; font-size:18px; line-height:20px; text-wrap:balance; }
+#btnSkip{ display:none; padding:0 22px; }
+body.lesson #btnSkip{ display:block; }
+.board.fadein{ animation:wonin .35s ease-out both; }
 /* action bar */
 .actionbar{ width:var(--bw); display:flex; gap:10px; justify-content:center; margin-top:18px; }
 .actionbar .mkk{ height:44px; }
@@ -324,6 +353,7 @@ body.won #btnReset{ width:52px; padding:0; }
       <button class="mkk" id="btnHome" title="Menu"></button>
       <button class="mkk" id="btnPick">☰ levels</button>
     </div>
+    <div class="lessondots" id="lessonDots" aria-hidden="true"></div>
     <button class="mkk" id="btnSet" title="Settings">⚙</button>
   </div>
   <button class="mkk helpfab" id="btnHelp" title="How to play">?</button>
@@ -332,11 +362,11 @@ body.won #btnReset{ width:52px; padding:0; }
     <div style="text-align:center">
       <div class="lvname" id="lvName">Level 1</div>
       <div class="covwrap"><div class="covbar"><i id="covfill"></i></div><div class="cov" id="cov">0/25</div></div>
+      <div class="notemsg" id="noteMsg" role="status"></div>
       <div class="winmsg" id="winMsg" role="status"></div>
     </div>
     <button class="mkk" id="btnNext">→</button>
   </div>
-  <div class="demoban" id="demoban"></div>
   <div class="boardwrap">
     <div class="board" id="board">
       <div class="gridlayer" id="gridlayer"></div>
@@ -361,15 +391,6 @@ body.won #btnReset{ width:52px; padding:0; }
         <h2 data-t="Language">Language</h2>
         <div id="langList"></div>
         <button class="mk" id="btnLangClose" style="background:var(--card);color:var(--ink);margin-top:12px" data-t="Close">Close</button>
-      </div>
-    </div>
-    <div class="ov" id="ovMech">
-      <div class="panel">
-        <div id="mechIcon" class="mechicon"></div>
-        <h2 id="mechTitle">New mechanic</h2>
-        <p id="mechBlurb" class="mechblurb"></p>
-        <button class="mk" id="btnMechWatch">▶ Watch how it works</button>
-        <button class="mk" id="btnMechOk" style="background:var(--card);color:var(--ink)" data-t="Got it">Got it</button>
       </div>
     </div>
     <div class="ov" id="ovPick">
@@ -444,7 +465,7 @@ body.won #btnReset{ width:52px; padding:0; }
         <h2 data-t="How to play">How to play</h2>
         <div class="coachmix" id="helpMix"></div>
         <div class="rules">
-          <p data-th="<b>Drag</b> from a circle to draw a line."><b>Drag</b> from a circle to draw a line.</p>
+          <p data-th="<b>Drag</b> from a circle to draw a line. Drag again to redraw it."><b>Drag</b> from a circle to draw a line. Drag again to redraw it.</p>
           <p data-th="When two lines <b>meet</b>, their colors <b>mix</b>.">When two lines <b>meet</b>, their colors <b>mix</b>.</p>
           <p data-th="Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.">Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.</p>
           <p data-th="<b>Double-tap a line</b> to cut it there, or <b>drag its end back</b> to pull it in."><b>Double-tap a line</b> to cut it there, or <b>drag its end back</b> to pull it in.</p>
@@ -452,27 +473,21 @@ body.won #btnReset{ width:52px; padding:0; }
           <p data-th="A <b>gate</b> only lets its own color pass.">A <b>gate</b> only lets its own color pass.</p>
           <p data-th="Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.">Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.</p>
         </div>
-        <button class="mk" id="btnDemo" style="background:#e6d9ff">▶ Show me</button>
-        <button class="mk" id="btnHelpClose" data-t="Got it">Got it</button>
+        <div class="helpbtns">
+          <button class="mk" id="btnDemo" style="background:#e6d9ff" data-t="Practice boards">Practice boards</button>
+          <button class="mk" id="btnHelpClose" data-t="Got it">Got it</button>
+        </div>
       </div>
     </div>
     <div class="ghost" id="ghost"></div>
-    <div class="ov" id="ovDemoEnd">
-      <div class="panel">
-        <h2 data-t="Ready to try?">Ready to try?</h2>
-        <p class="mechblurb" data-t="Watch it again, or take it from here.">Watch it again, or take it from here.</p>
-        <button class="mk" id="btnDemoAgain" style="background:#e6d9ff">↻ Watch again</button>
-        <button class="mk" id="btnDemoGo" style="background:var(--card);color:var(--ink)" data-t="My turn!">My turn!</button>
-      </div>
-    </div>
   </div>
   <div class="actionbar">
     <button class="mkk" id="btnUndo" title="Undo last move">↶ Undo</button>
     <button class="mkk" id="btnHint" title="Reveal a pipe">Hint</button>
     <button class="mkk" id="btnReset" title="Reset level">↻ Reset</button>
     <button class="mk winnext" id="btnWinNext">Next →</button>
+    <button class="mkk" id="btnSkip" data-t="Skip">Skip</button>
   </div>
-  <button class="mkk demoskip" id="demoskip">Skip tutorial ▸</button>
 
 <script src="flow-data.js"></script>
 <script>
@@ -507,82 +522,51 @@ var TR = {
   "Go Pro":"Pro'ya Geç",                                            /* 7 */
   "Support Huemeld":"Huemeld'e Destek Ol",
   "Menu":"Menü",                                                    /* 8 */
-  "Language":"Dil",                                                 /* 9 */
   // - level chrome -
   "Level":"Seviye",                                                  /* 10 */
-  "Chapter":"Bölüm",                                                /* 11 */
   "Undo":"Geri Al",                                                 /* 12 */
   "Hint":"İpucu",                                                   /* 13 */
   "Reset":"Sıfırla",                                                /* 14 */
-  "Skip tutorial":"Eğitimi atla",                                  /* 15 */
   // - win / continue -
   "Solved":"Çözüldü",                                               /* 16 */
-  "Every cell painted.":"Bütün noktalar boyandı",                       /* 17 */
   "Next":"İleri",                                                   /* 18 */
   "Continue":"Devam et",                                            /* 19 */
   "Back to levels":"Seviyelere dön",                                 /* 20 */
   // - picker -
-  "Daily Archive":"Günlük Bulmaca Arşivi",                          /* 21 */
   "Close":"Kapat",                                                  /* 22 */
   "All levels":"Tüm bölümler",                                      /* 23 */
-  "pack complete!":"Bütün bölümler tamamlandı!",                             /* 24 */
   // - mechanic intro card -
-  "New mechanic":"Yeni mekanik",                                    /* 25 */
   "Got it":"Anladım",                                               /* 26 */
-  "Watch how it works":"Nasıl oynandığını izle",                       /* 27 */
-  "Show me":"Göster",                                          /* 28 */
-  "Ready to try?":"Denemeye hazır mısın?",
-  "Watch it again, or take it from here.":"Tekrar izle ya da buradan devam et.",
-  "My turn!":"Sıra bende!",
-  "Watch again":"Tekrar izle",
   "<b>Double-tap a line</b> to cut it there, or <b>drag its end back</b> to pull it in.":"Kesmek için <b>çizgiye çift dokun</b> ya da <b>ucunu geri sürükle</b>.",
   "<b>Double-tap a circle</b> to <b>erase</b> its whole line.":"Bir <b>daireye çift dokun</b>arak çizgisinin tamamını <b>sil</b>.",
   // - settings -
   "Dark theme":"Koyu tema",                                         /* 29 */
   "Sound":"Ses",                                                    /* 30 */
-  "Volume":"Ses düzeyi",                                            /* 31 */
   "Sound volume":"Ses düzeyi",
   "Music volume":"Müzik düzeyi",
   "Color-blind labels":"Renk körü etiketleri",                     /* 32 */
   "Restore Purchases":"Satın Alımları Geri Yükle",                  /* 33 */
   "Privacy Policy":"Gizlilik Politikası",                           /* 34 */
-  "Done":"Tamam",                                                   /* 35 */
   // - upsell (Pro) -
   "Huemeld Pro":"Huemeld Pro",                                      /* 36 */
   "One purchase, the whole game:":"Tek fiyatla bütün bölümleri aç",      /* 37 */
   "No ads, ever":"Sonsuza dek reklamsız",                           /* 38 */
   "All 7 puzzle packs · 350 levels":"7 bulmaca paketi · 350 bölüm", /* 39 */
   "Plus the 250 level medley for extra challenges!":"Ekstra zorluk için 250 karma mekanikli bölüm!", /* 40 */
-  "Daily archive - replay the last 3 weeks":"Günlük arşiv - son 3 haftayı tekrar oyna", /* 41 */
   "Every past daily puzzle - the whole calendar":"Geçmiş tüm günlük bulmacalar - bütün takvim",
   "Every chapter unlocked instantly":"Tüm bölümler anında açılır", /* 42 */
   "Not now":"Şimdi değil",                                          /* 45 */
-  "Tired of ads?":"Reklamlardan bıktın mı?",                        /* 46 */
-  "Remove them forever - or unlock everything:":"Reklamlardan sonsuza dek kurtul, ya da pro sahibi ol:", /* 47 */
   // - how-to-play card (bold kept) -
-  "<b>Drag</b> from a circle to draw a line.":"Çizgi çekmek için bir daireye dokun ve parmağını kaydır.", /* 48 */
+  "<b>Drag</b> from a circle to draw a line. Drag again to redraw it.":"Çizgi çekmek için bir daireye dokun ve parmağını kaydır. Baştan çizmek için yeniden çek.", /* 48 */
   "When two lines <b>meet</b>, their colors <b>mix</b>.":"İki farklı renkteki çizgiler aynı noktada buluşunca karışırlar.", /* 49 */
   "Draw a line into each <b>✦ square</b> with the matching color to <b>light it up</b>. You might need to mix the lines to make the correct color.":"Her ✦ kareyi aydınlatmak için aynı renkteki bir çizgiyi içine çek. İhtiyacın olan rengi elde etmek için renkleri karıştırman gerekebilir.", /* 50 */
   "A <b>gate</b> only lets its own color pass.":"Geçitlerden (küçük kareler) aynı renkteki çizgiler geçmelidir.", /* 51 */
   "Light up every ✦ square and cover the whole board to <b>win</b>! Leave no unconnected lines.":"Her ✦ kareyi aydınlat ve <b>kazanmak</b> için tüm tahtayı kapla! Bağlanmamış çizgi bırakma.", /* 52 */
   // - toasts -
-  "Tip: double tap anywhere on the line to backtrack the line to that point. Double tap the circle to erase the whole line!":"İpucu: çizgiyi o noktaya kadar geri almak için çizginin herhangi bir yerine çift dokun. Tüm çizgiyi silmek için daireye çift dokun!",
-  "New: one circle can FORK - draw a second line from it!":"Yeni mekanik: Bir daire ÇATALLANABİLİR, ondan ikinci bir çizgi çekebilirsin.", /* 53 */
-  "Your turn!":"Sıra sende!",                                       /* 54 */
-  "Feed the prism its color first!":"Prizmaya onun rengini bağlamalısın!",  /* 55 */
-  "Cover the whole board to finish!":"Bitirmek için tüm tahtayı kapla!", /* 56 */
-  "A pipe has a loose end!":"Bir borunun ucu açıkta!",              /* 57 */
-  "A gate needs the right color!":"Bir geçit doğru renkte değil!", /* 58 */
-  "Ride arrows straight through, the way they point!":"Okların gösterdiği yönde ve renkte dümdüz ilerlemelisin", /* 59 */
-  "Lines must pass straight through ice!":"Çizgiler buzun içinden dümdüz geçmeli!", /* 60 */
-  "Bridges must be crossed straight!":"Köprülerden dümdüz geçilmeli", /* 61 */
-  "A number tile needs its EXACT count!":"Sayılardan birinin etrafında doğru sayıda renk yok!", /* 62 */
   "Available in the app":"Uygulamada mevcut",                       /* 63 */
   "Ads removed - thank you!":"Reklamlar kaldırıldı - teşekkürler!", /* 64 */
   "Purchase not completed":"Satın alma tamamlanmadı",               /* 65 */
   "✦ Huemeld Pro unlocked - thank you!":"✦ Huemeld Pro açıldı - teşekkürler!", /* 66 */
-  "Every pipe is already showing":"Tüm borular zaten gösteriliyor", /* 67 */
-  "No hint for this puzzle":"Bu bulmaca için ipucu yok",            /* 68 */
   "Loading a video for your hint…":"İpucun için video yükleniyor…", /* 69 */
   "Need a hint?":"İpucu mu lazım?",
   "Don't ask again":"Bir daha sorma",
@@ -591,22 +575,8 @@ var TR = {
   "Watch video":"Video izle",
   "Or upgrade to Huemeld Pro and get unlimited ad-free hints":"Ya da Huemeld Pro'ya geç, reklamsız sınırsız ipucu al",
   "No hint yet - the video didn't finish":"Henüz ipucu yok - video bitmedi", /* 70 */
-  "A pipe revealed - trace the dotted line":"Bir boru gösterildi - noktalı çizgiyi takip et", /* 71 */
-  "Last pipe revealed - trace the dotted line":"Son boru gösterildi - noktalı çizgiyi takip et", /* 72 */
-  // - tutorial (ghost-hand) captions -
-  "Drag a line out of a circle…":"Bir daireden çizgi çek…",         /* 73 */
-  "Now bring in the other color…":"Şimdi diğer rengi getir…",      /* 74 */
-  "Fill the board and light every square to win!":"Kazanmak için tahtayı doldur ve her kareyi aydınlat!", /* 75 */
-  "Where colors meet, they MIX - red + blue makes purple!":"Renkler buluştuğu yerde KARIŞIR - kırmızı + mavi mor yapar!", /* 76 */
-  "A gate passes only its own color. Purple flows right through.":"Bir geçit yalnızca kendi rengini geçirir. Mor buradan ilerleyebilir.", /* 77 */
-  "Cover every cell and light each square to win!":"Kazanmak için her noktayı kapla ve her kareyi aydınlat!", /* 78 */
   // - mechanic names -
   "Brown":"Kahverengi",                                             /* 79 */
-  "Gates":"Kapılar",
-  "A gate only lets its own color through - the line passing it must be that color.":"Bir kapı yalnızca kendi rengine yol verir - içinden geçen çizgi o renkte olmalı.",
-  "See the colored gate?…":"Renkli kapıyı görüyor musun?…",
-  "…only a line of ITS color may pass through it.":"…içinden yalnızca KENDİ rengindeki çizgi geçebilir.",
-  "Plan your mix so the right color reaches each gate.":"Karışımını, her kapıya doğru renk ulaşacak şekilde planla.",
   "Arrows":"Oklar",                                                 /* 80 */
   "Ice":"Buz",                                                      /* 81 */
   "Portals":"Portallar",                                            /* 82 */
@@ -614,14 +584,6 @@ var TR = {
   "Prisms":"Prizmalar",                                             /* 84 */
   "Numbers":"Sayılar",                                              /* 85 */
   "Medley":"Karma",                                                 /* 86 */
-  // - mechanic blurbs (intro card) -
-  "Combine all 3 primary colors (a secondary + a primary) to create brown.":"Kahverengi oluşturmak için 3 ana rengi birleştir (bir ara renk + bir ana renk).", /* 87 */
-  "Arrows only pass their color - ridden straight through, the way they point.":"Oklar yalnızca rengini geçirir - gösterdikleri yönde dümdüz geçilir.", /* 88 */
-  "Frozen cells can't hold a turn - lines pass straight through.":"Donmuş hücrelerde dönüş yapılmaz", /* 89 */
-  "A line entering one spiral pops out of its twin.":"Portala giren çizgi ışınlanır", /* 90 */
-  "Two lines can share a bridge cell - one crosses straight over the other.":"İki çizgi bir köprü hücresini paylaşabilir. biri diğerinin üstünden karışmadan geçer.", /* 91 */
-  "Feed a prism its blend and it splits back into the two primaries.":"Bir prizmaya karışımını ver, iki ana renge geri ayrılsın.", /* 92 */
-  "A numbered tile counts its color in the 3×3 around it, itself included - match it exactly.":"Sayılar kendisi dahil çevresindeki 3x3'lük alandaki kendi rengini tam olarak ister.", /* 93 */
   // - pack descriptions (picker) -
   "Mix three primary colors":"Üç ana rengi karıştır",               /* 94 */
   "Lines must follow the direction on the sign":"Çizgiler tabeladaki yönü izlemeli", /* 95 */
@@ -640,12 +602,8 @@ var TR = {
   // - composed strings ({0},{1}… are filled in at runtime) -
   "Daily":"Günlük",                                                 /* 107 */
   "{0} is locked - solve {1} more in {2} to unlock":"{0} kilitli - açmak için {2} bölümünde {1} tane daha çöz", /* 108 */
-  "The {0} teaser ends here - Huemeld Pro unlocks the rest!":"{0} tanıtımı burada bitiyor - gerisini Huemeld Pro açar!", /* 109 */
-  "pack complete!":"Bütün bölümler tamamlandı!",                             /* 110 */
-  "{0} teaser done - {1} more levels in the full game!":"{0} tanıtımı bitti - tam oyunda {1} bölüm daha var!", /* 111 */
   "Continue · Level {0}":"Devam · Seviye {0}",                       /* 112 */
   "How {0} works":"{0} nasıl çalışır",                              /* 113 */
-  "Unlock more levels":"Daha fazla bölüm aç",
   "Daily Calendar":"Günlük Takvim",
   "Previous month":"Önceki ay",
   "Next month":"Sonraki ay",
@@ -666,18 +624,11 @@ var TR = {
   "Or get Huemeld Pro to unlock everything with an ad-free experience":"Ya da Huemeld Pro ile her şeyi aç, reklamsız oyna",
   "Get Huemeld Pro to unlock everything with an ad-free experience":"Huemeld Pro ile her şeyi aç, reklamsız oyna",
   "Tap a locked puzzle to unlock it with a quick video":"Kilitli bir bulmacaya dokun, kısa bir videoyla aç",
-  "Unlock with keys":"Anahtarla aç",
-  "Watch for {0} keys":"{0} anahtar için izle",
-  "Watch a short video to get {0} keys. Each key can be used to unlock a locked level. Or get the whole game with Huemeld Pro.":"Kısa bir video izle, {0} anahtar kazan. Her anahtarla kilitli bir bölümü açabilirsin. Ya da Huemeld Pro ile tüm oyunu al.",
   "{0} keys earned - 1 used here, {1} left":"{0} anahtar kazandın - 1 tanesi burada kullanıldı, {1} kaldı",
   "Unlocked with a key · {0} left":"Anahtarla açıldı · {0} kaldı",
   "Unlocked with your last key":"Son anahtarınla açıldı",
   "<b>{0}</b> keys - a key opens any locked puzzle":"<b>{0}</b> anahtar - her anahtar kilitli bir bulmacayı açar",
-  "Watch a video for {0} keys - a key opens any locked puzzle":"Bir video izle, {0} anahtar kazan - her anahtar kilitli bir bulmacayı açar",
-  "Watch a short video to unlock the next {0} levels of {1} - or get the whole game with Pro.":"{1} paketinin sonraki {0} bölümünü açmak için kısa bir video izle - ya da Pro ile tüm oyunu al.",
-  "Watch to unlock {0} levels":"{0} bölüm açmak için izle",
   "Loading a video…":"Video yükleniyor…",
-  "{0} more levels unlocked!":"{0} bölüm daha açıldı!",
   "Not unlocked - the video didn't finish":"Açılmadı - video tamamlanmadı",
   "No video available right now - try again in a moment":"Şu an video yok - birazdan tekrar dene",
   "Purchases restored!":"Satın alımlar geri yüklendi!",
@@ -702,42 +653,51 @@ var TR = {
   "Chapter unlocked: {0}":"Bölüm açıldı: {0}",                      /* 120 */
   "That was the last level":"Bu son bölümdü",   /* 121 */
   "Pack complete":"Paket tamamlandı",                      /* 122 */
-  "New mechanic: {0}":"Yeni mekanik: {0}",                          /* 123 */
   // - picker -
   "Levels · {0}/{1}":"Bölümler · {0}/{1}",                          /* 124 */
   "{0} levels":"{0} bölüm",                                         /* 125 */
   "Solve {0} more in {1}":"{1} bölümünde {0} tane daha çöz",         /* 126 */
   "Puzzle Packs":"Bulmaca Paketleri",                              /* 127 */
-  "All levels":"Tüm bölümler",                                      /* 128 */
-  // - mechanic tutorial captions (3 per pack) -
-  "Mix two primaries into a secondary…":"Önce iki ana rengi karıştır", /* 129 */
-  "…then run the THIRD primary into it: brown!":"sonra üçüncü ana rengi de kat ve kahverengi elde et!", /* 130 */
-  "Brown squares want the full triple mix.":"Kahverengi kareler üç ana rengi de ister", /* 131 */
-  "This gate points a direction…":"Bu geçit bir yön de istiyor",      /* 132 */
-  "…ride it STRAIGHT through, the way it points.":"gösterdiği yönde dümdüz ilerle", /* 133 */
-  "Wrong color or wrong way won't do.":"Geçidin rengine dikkat et!", /* 134 */
-  "Ice is slippery…":"Buz kaygandır",                             /* 135 */
-  "…lines cross it in a straight line only.":"çizgiler buzdan sadece dümdüz geçebilir", /* 136 */
-  "Plan your turns before the freeze!":"Dönüşlerini buzdan önce planla!", /* 137 */
-  "Dive into a spiral…":"Bir portalın içine gir",                        /* 138 */
-  "…and pop out of its twin across the board!":"ve tahtanın öbür ucundaki diğer portaldan çık!", /* 139 */
-  "The line carries on from there.":"Çizgi oradan devam eder",     /* 140 */
-  "A bridge lets lines CROSS…":"Köprüler çizgilerin karışmadan üst üste geçmesini sağlar.", /* 141 */
-  "…straight over, straight under. No mixing.":"Üstten ve alttan dümdüz ilerle", /* 142 */
-  "Two lines, one cell - only on bridges.":"İki çizgi yalnız köprülerde karışmadan geçebilir", /* 143 */
-  "Feed the prism its secondary color…":"Prizmaya ara rengini ver…", /* 144 */
-  "…it splits into the two primaries!":"…iki ana renge ayrılır!",   /* 145 */
-  "Route BOTH rays home to finish.":"Bitirmek için HER İKİ ışını da yerine ulaştır.", /* 146 */
-  "This tile counts its color around itself…":"Sayılı kareler çevresindeki kendi renginin sayısını belirtir.", /* 147 */
-  "…the 3×3 block, tile included: EXACTLY that many.":"3x3'lük blok içerisindeki karenin kendisi dahil bütün doğru renkli kareler sayılır", /* 148 */
-  "A zero means: keep that color away!":"Eğer bir karenin içinde 0 varsa etrafında o renk yok demektir!",  /* 149 */
   // — color-discovery pops —
   "Orange!":"Turuncu!",                                            /* 150 */
   "Green!":"Yeşil!",                                               /* 151 */
   "Purple!":"Mor!",                                                /* 152 */
   "Brown!":"Kahverengi!",                                          /* 153 */
   "Music from":"Müzik:",                                           /* 154 */
-  "Music":"Müzik"                                                  /* 155 */
+  "Music":"Müzik",                                                  /* 155 */
+  // - practice boards, and what's missing on a board that looks finished -
+  "Drag from the circle to the star.":"Daireden yıldıza bir çizgi çek.",
+  "Now cover the whole board.":"Şimdi bütün tahtayı kapla.",
+  "Empty cells left. Draw again from the circle.":"Boş yerler kaldı. Daireden yeniden çiz.",
+  "Make red and blue meet. They turn purple.":"Kırmızı ile maviyi buluştur. Mor olurlar.",
+  "Wrong turn. Pull the line's end back.":"Yanlış dönüş. Çizginin ucunu geri çek.",
+  "This gate only lets red through.":"Bu kapıdan yalnızca kırmızı geçer.",
+  "Both stars need blue.":"İki yıldızın da maviye ihtiyacı var.",
+  "Draw a second line from blue.":"Maviden ikinci bir çizgi çek.",
+  "Every line must reach a star or mix.":"Her çizgi bir yıldıza ya da karışıma ulaşmalı.",
+  "Mix orange, then add blue for brown.":"Turuncu yap, sonra mavi ekle. Kahverengi olur.",
+  "Cross it straight, the way it points.":"Gösterdiği yönde dümdüz geç.",
+  "No turning on ice.":"Buzun üstünde dönüş yok.",
+  "Into one portal, out of the other.":"Bir portaldan gir, ötekinden çık.",
+  "On a bridge, lines cross without mixing.":"Köprüde çizgiler karışmadan geçer.",
+  "Bring purple to the prism.":"Moru prizmaya getir.",
+  "Now draw blue and red out.":"Şimdi içinden maviyi ve kırmızıyı çek.",
+  "Exactly 3 purple cells in the outlined area.":"Çerçevenin içinde tam 3 mor hücre olmalı.",
+  "Light the star and cover the whole board.":"Yıldızı aydınlat ve bütün tahtayı kapla.",
+  "Light both stars and cover the whole board.":"İki yıldızı da aydınlat ve bütün tahtayı kapla.",
+  "Skip":"Atla",
+  "Practice boards":"Alıştırma tahtaları",
+  "Cover the whole board":"Bütün tahtayı kapla",
+  "A star isn't lit yet":"Bir yıldız henüz aydınlanmadı",
+  "A line has a loose end":"Bir çizginin ucu açıkta",
+  "A gate has the wrong color":"Bir kapının rengi yanlış",
+  "Follow the arrows straight":"Okların yönünde dümdüz geç",
+  "Go straight over ice":"Buzu dümdüz geç",
+  "Go straight over bridges":"Köprüleri dümdüz geç",
+  "A number doesn't match yet":"Bir sayı henüz tutmuyor",
+  "Feed the prism its color first":"Önce prizmaya kendi rengini ver",
+  "Trace the dotted line":"Noktalı çizgiyi takip et",
+  "Double-tap a line to cut it there. Double-tap its circle to erase it.":"Çizgiyi kesmek için üstüne çift dokun. Tamamen silmek için dairesine çift dokun."
 };
 function T(s){ if(LANG!=="tr" || s==null) return s; var v=TR[s]; return v!=null ? v : s; }
 function Tf(s){ var a=arguments, r=T(s); for(var i=1;i<a.length;i++) r=r.split("{"+(i-1)+"}").join(a[i]); return r; }
@@ -746,6 +706,7 @@ function setLang(l){ LANG=l; localStorage.setItem("hm_flow2_lang",l); applyLang(
    (O+B, G+R, P+Y) - that's how "mix all three" levels chain two junctions. */
 var MIXMAP={RY:"O",BR:"P",BY:"G",BO:"N",GR:"N",PY:"N"};
 var COMPS={O:["R","Y"],G:["B","Y"],P:["B","R"]};   // what a PRISM splits a secondary back into
+var NEEDS={R:["R"],Y:["Y"],B:["B"],O:COMPS.O,G:COMPS.G,P:COMPS.P,N:["R","Y","B"]};   // the circle colors a star takes
 function mixOf(a,b){ return MIXMAP[[a,b].sort().join("")]||null; }
 var CBGLYPH={R:"R",Y:"Y",B:"B",O:"O",G:"G",P:"P",N:"Br"};   // color-blind letters
 
@@ -866,6 +827,7 @@ var board=document.getElementById("board"), canvas=document.getElementById("path
     lvNameEl=document.getElementById("lvName"), toastEl=document.getElementById("toast"),
     ovPick=document.getElementById("ovPick");
 
+var ghostEl=document.getElementById("ghost");
 var winTid=0, dailyKey=null;   // what follows a win ~1.25 s later: the store's rating sheet, or a pack's unlock offer
 var li=Math.min(Math.max(0, +(localStorage.getItem("hm_flow2_i")||0) || 0), LEVELS.length-1);   // corrupt value -> 0, not NaN
 var N=5, ems=[], tgts=[], junctions=[], drag=null, solved=false, toastTid=0;
@@ -876,21 +838,30 @@ var counters=[];                         // pack mechanic: EXACTLY n of my 8 nei
 var lastEmTap={e:-1, t:0};   // for double-tap-to-reset on emitters
 var lastLineTap={key:"", t:0};   // for double-tap-to-CUT a line (a single tap never cuts)
 var DBL_MS=340;
-var isTut=false;
 /* undo - snapshot the board before each gesture, restore on demand */
 var undoStack=[], preGesture=null, UNDO_CAP=60;
+var waits={};   // "r,c" of a line's end -> the star [r,c] it was stopped at because its color wasn't right yet
 function snapState(){ return JSON.stringify({
   ems:ems.map(function(E){ return E.legs.map(function(l){ return {c:l.cells.map(function(x){return [x[0],x[1]];}), j:l.jun}; }); }),
   tg:tgts.map(function(t){ return t.done; }),
   jn:junctions.map(function(J){ return {cell:[J.cell[0],J.cell[1]], sec:J.sec, leg:J.leg.map(function(x){return [x[0],x[1]];}), ju:(J.jun==null?-1:J.jun), tr:J.triple?1:0, hc:J.hit||null}; })
 }); }
-function restoreState(str){ var s=JSON.parse(str);
+/* an undo step: the board, plus the lines that wait at a star (see settleWaits) */
+function takeSnap(){ return {b:snapState(), w:JSON.stringify(waits)}; }
+function restoreState(sn){ var s=JSON.parse(sn.b); waits=JSON.parse(sn.w);
   s.ems.forEach(function(legs,i){ if(ems[i]) ems[i].legs=legs.map(function(l){ return {cells:l.c.map(function(x){return [x[0],x[1]];}), jun:l.j}; }); });
   s.tg.forEach(function(d,i){ if(tgts[i]) tgts[i].done=d; });
   junctions=s.jn.map(function(J){ return {cell:[J.cell[0],J.cell[1]], sec:J.sec, leg:J.leg.map(function(x){return [x[0],x[1]];}), jun:(J.ju==null?-1:J.ju), triple:!!J.tr, hit:J.hc||null}; });
   drag=null; preGesture=null; renderPaths(); updateUndoUI();
 }
-function pushUndo(){ if(preGesture!=null && preGesture!==snapState()){ undoStack.push(preGesture); if(undoStack.length>UNDO_CAP) undoStack.shift(); } preGesture=null; updateUndoUI(); }
+function pushUndo(){ if(preGesture && preGesture.b!==snapState()){ undoStack.push(preGesture); if(undoStack.length>UNDO_CAP) undoStack.shift(); } preGesture=null; updateUndoUI(); }
+/* Reset on an unsolved board: wipe the lines as ONE undoable step */
+function clearBoard(){
+  preGesture=takeSnap(); drag=null; junctions=[]; waits={};
+  ems.forEach(function(E){ E.legs=[]; }); tgts.forEach(function(t){ t.done=false; });
+  lastEmTap={e:-1,t:0}; lastLineTap={key:"",t:0};
+  pushUndo(); renderPaths();
+}
 function updateUndoUI(){ var b=document.getElementById("btnUndo"); if(b) b.disabled = solved || !undoStack.length; }
 
 /* mode + progression + settings */
@@ -982,7 +953,7 @@ window.__audioHold=function(k, on){ audioHold[k]=!!on; if(on) suspendAudio(); el
 function resumeMusic(){
   if(audioHeld()) return;
   if(actx && actx.state==="suspended"){ try{ actx.resume(); }catch(e){} }   // SFX come back even with music off
-  if(!musicOn || !musicStarted || demoing || demoSoon) return;
+  if(!musicOn || !musicStarted) return;
   if(musicEl){ setMusicLevel(0); reloadMusic(); var p=musicEl.play(); if(p&&p.catch) p.catch(function(){}); fadeMusic(musicTargetVol(), 800); }
 }
 // leaving the app must actually STOP the audio, not just mute it - a muted <audio>
@@ -1021,7 +992,6 @@ var MUSIC_VOL=0.6;   // ceiling: even at slider 100 the music stays in the backg
 var musicOn = localStorage.getItem("hm_flow2_music")!=="0";
 // music has its OWN volume, separate from the sound-effects volume, and starts quiet
 var musicVolume = (function(){ var v=parseFloat(localStorage.getItem("hm_flow2_musicvol")); return isNaN(v)?0.35:Math.max(0,Math.min(1,v)); })();
-var demoSoon=false;   // a tutorial demo is imminent/running -> hold the music
 var musicEl=null, musicOrder=[0,1,2], musicIdx=0, musicStarted=false;
 var musicFade=null;
 function musicTargetVol(){ return Math.max(0,Math.min(1, musicVolume*MUSIC_VOL)); }
@@ -1086,7 +1056,7 @@ function reloadMusic(){
     if(at>0.5 && Math.abs((musicEl.currentTime||0)-at)>1){ try{ musicEl.currentTime=at; }catch(e){} }
   });
 }
-function startMusic(){ if(!musicOn || demoing || demoSoon || audioHeld()) return;   // no music during tutorials
+function startMusic(){ if(!musicOn || audioHeld()) return;
   ensureMusic(); if(!musicStarted){ musicStarted=true; musicPlayCurrent(); } else { reloadMusic(); var p=musicEl.play(); if(p&&p.catch) p.catch(function(){}); } }
 function stopMusic(){ unloadMusic(); }
 /* the page never answers lock-screen / headphone media controls: the music is
@@ -1147,7 +1117,7 @@ function sfxWin(){ [523.25,659.25,783.99,1046.5,1318.5].forEach(function(f,i){ s
 var curLevelObj=null, ghostStrokes=[], hintOrder=null, hintN=0;   // rewarded-ad hints
 function applyLevel(L){
   closeHintCard();   // a new board: a hint offer for the old one no longer applies
-  if(demoing) stopDemo();   // navigating anywhere cancels a running ghost demo
+  if(mode!=="lesson") leaveLessons();
   stopEraseTip();
   // reset revealed hints only when the LEVEL actually changes - a Reset reloads the
   // same object, so a hint the player watched an ad for survives the reset.
@@ -1155,7 +1125,7 @@ function applyLevel(L){
   N=L.n; drag=null; solved=false; junctions=[]; lastEmTap={e:-1,t:0}; lastLineTap={key:"",t:0};
   blooms=[]; sweeps=[]; confetti=[]; rejects=[]; drawSteps=0;
   shakeAmp=0; board.style.transform="";
-  undoStack=[]; preGesture=null;
+  undoStack=[]; preGesture=null; waits={}; fingerAt=null; fingerCell=null;
   ems=L.sq.map(function(s){ return {col:s[0], r:s[1], c:s[2], legs:[]}; });
   tgts=L.ci.map(function(t){ return {col:t[0], r:t[1], c:t[2], done:false}; });
   walls=(L.walls||[]).map(function(w){ return [w[0],w[1]]; });
@@ -1175,6 +1145,11 @@ function applyLevel(L){
     var comp=COMPS[p[0]]||[];
     comp.forEach(function(pc){ ems.push({col:pc, r:p[1], c:p[2], legs:[], lock:ti, max:1}); });
   });
+  // LINE LIMIT: a circle holds as many lines as there are stars (and prisms) that need its
+  // color. A line beyond that can never end anywhere, so it only ever wasted cells.
+  var need={}; tgts.forEach(function(t){ (NEEDS[t.col]||[]).forEach(function(p){ need[p]=(need[p]||0)+1; }); });
+  ems.forEach(function(E){ if(E.lock==null) E.max=Math.max(1, need[E.col]||0); });
+  (L.pre||[]).forEach(function(st){ ems.forEach(function(E){ if(E.r===st[0][0] && E.c===st[0][1]) E.legs.push({cells:st.map(function(c){ return c.slice(); }), jun:-1}); }); });   // lines already drawn (a practice board)
   setWon(null); ovPick.classList.remove("show");
   buildGrid(); renderDots(); renderPaths(); updateUndoUI(); updateHintUI();
 }
@@ -1185,6 +1160,7 @@ var winPaint=null;
 function setWon(paint){ winPaint=paint; document.body.classList.toggle("won", !!paint); if(paint) paint(); }
 function relabel(){
   if(!lvNameEl) return;
+  if(mode==="lesson"){ paintNote(); return; }   // the caption stands there
   if(mode==="pack" && PACKS[curPack]) lvNameEl.textContent=T(PACKS[curPack].name)+" · "+(packIdx+1)+"/"+PACKS[curPack].levels.length;
   else if(mode==="daily" && DAILY.length){ var d=dateAgo(dailyOff), mo=monthName(d.getMonth(), true); lvNameEl.textContent=T("Daily")+" · "+(LANG==="tr" ? d.getDate()+" "+mo : mo+" "+d.getDate()); }
   else { var ch=chapterOf(li); lvNameEl.textContent=T("Level")+" "+(li+1)+(CHAPTERS.length>1 ? " · "+T(CHAPTERS[ch].name) : ""); }
@@ -1197,33 +1173,20 @@ function loadLevel(i){
     toast(Tf("{0} is locked - solve {1} more in {2} to unlock", T(CHAPTERS[ch].name), (chapterNeed(ch-1)-solvedInChapter(ch-1)), T(prev.name)));
     return;
   }
-  isTut=false; mode="campaign";
+  mode="campaign";
   li=want;
   localStorage.setItem("hm_flow2_i",""+li);
   relabel();
   document.getElementById("btnPrev").style.visibility = li>0 ? "" : "hidden";
   document.getElementById("btnNext").style.visibility = li<LEVELS.length-1 ? "" : "hidden";
   applyLevel(LEVELS[li]);
-  maybeMechIntro(LEVELS[li]);   // gates arrive at level 11 with their own card + demo
-  // first FORK level: teach the one move nobody discovers alone - a circle can
-  // feed TWO lines. Pulse the square that has to do it.
-  var L=LEVELS[li];
-  if(L.sq.length>=3 && !localStorage.getItem("hm_flow2_forktip")){
-    localStorage.setItem("hm_flow2_forktip","1");
-    var need={}; L.ci.forEach(function(t){ (COMPS[t[0]]||[]).forEach(function(p){ need[p]=(need[p]||0)+1; }); });
-    var forkCol=null; for(var pc in need) if(need[pc]>1) forkCol=pc;
-    var fe=null; ems.forEach(function(E){ if(E.col===forkCol) fe=E; });
-    toast(T("New: one circle can FORK - draw a second line from it!"));
-    // bounce the forking circle a few times - only while this same level is still on screen
-    if(fe){ var k=0, lvl=curLevelObj, iv=setInterval(function(){
-      if(curLevelObj!==lvl || ++k>5){ clearInterval(iv); return; } bounceDot(fe.r,fe.c); }, 850); }
-  }
+  maybeLessons();   // gates from level 11, two lines from one circle from level 51
 }
 var dailyOff=0;   // 0 = today; >0 = archive, N days ago (full-game perk)
 function loadDaily(off){
   off=Math.max(0, off||0);
   if(!dayUnlocked(off)){ openLocked({off:off}); return; }
-  isTut=false; mode="daily"; dailyOff=off;
+  mode="daily"; dailyOff=off;
   var d=dateAgo(dailyOff);
   dailyKey=keyOf(d);   // credit THIS puzzle's day even if it's solved after midnight
   var L = dailyLevelFor(d);
@@ -1231,92 +1194,207 @@ function loadDaily(off){
   document.getElementById("btnPrev").style.visibility="hidden";
   document.getElementById("btnNext").style.visibility="hidden";
   applyLevel(L);
-  maybeMechIntro(L);   // a newcomer who opens the Daily first still gets the gates intro
+  maybeLessons();   // a newcomer may open the Daily first
 }
 var curPack=-1, packIdx=0;
 function loadPackLevel(pi, k){
   var pk=PACKS[pi]; if(!pk || !pk.levels[k]) return;
   if(!packLevelUnlocked(k, pk.id)){ openLocked({pi:pi, k:k}); return; }
-  isTut=false; mode="pack"; curPack=pi; packIdx=k;
+  mode="pack"; curPack=pi; packIdx=k;
   relabel();
   document.getElementById("btnPrev").style.visibility = k>0 ? "" : "hidden";
   document.getElementById("btnNext").style.visibility = k<pk.levels.length-1 ? "" : "hidden";
   applyLevel(pk.levels[k]);
-  maybeMechIntro(pk.levels[k]);   // the pack's flavour line lives in the picker; the mechanic card + demo do the intro
+  maybeLessons();
 }
-/* ---------- ghost-hand demo: a translucent finger plays level 1's baked solution ----------
-   Synthetic pointer events run through the REAL input handlers (demoFiring lets them
-   through while demoing blocks the player's own touches). */
-var demoing=false, demoFiring=false, demoTimers=[];
-var ghostEl=document.getElementById("ghost"), demobanEl=document.getElementById("demoban"), demoskipEl=document.getElementById("demoskip");
-function demoAt(ms,fn){ demoTimers.push(setTimeout(fn,ms)); }
-function fireDemo(type,cell){
-  var rect=board.getBoundingClientRect(), s=cs();
-  var x=rect.left+cell[1]*s+s/2, y=rect.top+cell[0]*s+s/2;
-  demoFiring=true;
-  try{ board.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,isPrimary:true,pointerId:99,bubbles:true})); }catch(_e){}
-  demoFiring=false;
-  ghostEl.style.left=(cell[1]*s+s/2)+"px"; ghostEl.style.top=(cell[0]*s+s/2)+"px";
+/* ---------- PRACTICE BOARDS ----------
+   Tiny boards the player solves themself; they teach each idea right before the first level
+   that needs it, in the campaign, the packs and the Daily alike. Nothing plays by itself: the
+   caption stands where the level name does, a fingertip shows the next bit only after a
+   pause, and Skip sits under the board. Seen-flags are saved when a group is finished or
+   skipped, never just for being opened.
+     cap    the caption         next  what it changes to once `when` is true
+     wrong  {note: caption} for a board that looks finished but isn't (see boardNote)
+     flash  cells that pulse at the start, in order
+     after  ms of quiet before the fingertip (0 = never)    guide  ms until the dotted line
+     L      the level, like the ones in flow-data.js; `pre` = lines already drawn */
+var LESSONS={
+  draw:{ cap:"Drag from the circle to the star.", after:1200, guide:20000,
+    L:{n:3,sq:[["R",0,0]],ci:[["R",2,2]],walls:[[1,0],[1,1],[2,0],[2,1]],sol:[[[0,0],[0,1],[0,2],[1,2],[2,2]]]} },
+  fill:{ cap:"Now cover the whole board.", wrong:{cover:"Empty cells left. Draw again from the circle."}, after:7000, guide:30000,
+    L:{n:3,sq:[["B",0,0]],ci:[["B",0,2]],sol:[[[0,0],[1,0],[2,0],[2,1],[2,2],[1,2],[1,1],[0,1],[0,2]]]} },
+  mix:{ cap:"Make red and blue meet. They turn purple.", flash:[[0,0],[0,2]], after:4000, guide:30000,
+    L:{n:3,sq:[["R",0,0],["B",0,2]],ci:[["P",2,1]],walls:[[1,0],[1,2],[2,0],[2,2]],sol:[[[0,0],[0,1]],[[0,2],[0,1],[1,1],[2,1]]]} },
+  fix:{ cap:"Wrong turn. Pull the line's end back.", wrong:{cover:"Wrong turn. Pull the line's end back."}, after:2500, guide:30000,
+    L:{n:3,sq:[["Y",0,0]],ci:[["Y",2,0]],pre:[[[0,0],[0,1],[0,2],[1,2],[1,1]]],sol:[[[0,0],[0,1],[0,2],[1,2],[2,2],[2,1],[1,1],[1,0],[2,0]]]} },
+  together:{ cap:"Light the star and cover the whole board.", after:0, guide:40000,
+    L:{n:4,sq:[["R",0,0],["Y",0,3]],ci:[["O",3,0]],sol:[[[0,0],[1,0],[2,0],[2,1],[2,2],[2,3]],[[0,3],[0,2],[0,1],[1,1],[1,2],[1,3],[2,3],[3,3],[3,2],[3,1],[3,0]]]} },
+  gates:{ cap:"This gate only lets red through.", wrong:{gate:"This gate only lets red through."}, flash:[[1,1],[1,1]], after:8000, guide:30000,
+    L:{n:3,sq:[["R",0,0],["B",0,2]],ci:[["P",1,0]],gates:[["R",1,1]],sol:[[[0,0],[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2],[2,1],[2,0],[1,0]]]} },
+  fork:{ cap:"Both stars need blue.", next:"Draw a second line from blue.", when:function(){ return tgts.some(function(t){ return t.done; }); }, flash:[[1,1]], after:5000, guide:30000,
+    L:{n:3,sq:[["R",0,0],["B",1,1],["Y",2,2]],ci:[["P",0,2],["G",2,0]],walls:[[1,0],[1,2]],sol:[[[0,0],[0,1]],[[1,1],[0,1],[0,2]],[[2,2],[2,1]],[[1,1],[2,1],[2,0]]]} },
+  fork2:{ cap:"Light both stars and cover the whole board.", wrong:{loose:"Every line must reach a star or mix."}, after:0, guide:40000,
+    L:{n:4,sq:[["R",0,0],["B",1,1],["Y",3,3]],ci:[["P",0,3],["G",1,0]],sol:[[[0,0],[0,1]],[[1,1],[0,1],[0,2],[1,2],[2,2],[2,3],[1,3],[0,3]],[[3,3],[3,2],[3,1]],[[1,1],[2,1],[3,1],[3,0],[2,0],[1,0]]]} },
+  brown:{ cap:"Mix orange, then add blue for brown.", flash:[[0,0],[0,2],[1,0]], after:6000, guide:30000,
+    L:{n:3,sq:[["R",0,0],["Y",0,2],["B",1,0]],ci:[["N",2,1]],walls:[[1,2],[2,0],[2,2]],sol:[[[0,0],[0,1]],[[0,2],[0,1],[1,1]],[[1,0],[1,1],[2,1]]]} },
+  arrows:{ cap:"Cross it straight, the way it points.", wrong:{arrow:"Cross it straight, the way it points."}, flash:[[1,1],[1,1]], after:8000, guide:30000,
+    L:{n:3,sq:[["R",0,0]],ci:[["R",2,2]],gates:[["R",1,1,"L"]],sol:[[[0,0],[0,1],[0,2],[1,2],[1,1],[1,0],[2,0],[2,1],[2,2]]]} },
+  ice:{ cap:"No turning on ice.", flash:[[0,1],[0,1]], after:8000, guide:30000,
+    L:{n:3,sq:[["B",0,0]],ci:[["B",2,2]],ice:[[0,1]],sol:[[[0,0],[0,1],[0,2],[1,2],[1,1],[1,0],[2,0],[2,1],[2,2]]]} },
+  portals:{ cap:"Into one portal, out of the other.", flash:[[0,2],[2,0]], after:5000, guide:30000,
+    L:{n:3,sq:[["Y",0,0]],ci:[["Y",2,2]],walls:[[1,0],[1,1],[1,2]],portals:[[0,2,2,0]],sol:[[[0,0],[0,1],[0,2],[2,0],[2,1],[2,2]]]} },
+  bridges:{ cap:"On a bridge, lines cross without mixing.", flash:[[1,1],[1,1]], after:6000, guide:30000,
+    L:{n:3,sq:[["R",1,0],["B",0,1]],ci:[["R",1,2],["B",2,1]],walls:[[0,0],[0,2],[2,0],[2,2]],bridges:[[1,1]],sol:[[[1,0],[1,1],[1,2]],[[0,1],[1,1],[2,1]]]} },
+  prisms:{ cap:"Bring purple to the prism.", next:"Now draw blue and red out.", when:function(){ return tgts.some(function(t){ return t.prism && t.done; }); }, flash:[[1,1]], after:6000, guide:30000,
+    L:{n:3,sq:[["R",0,0],["B",0,2]],ci:[["B",2,0],["R",2,2]],walls:[[2,1]],prisms:[["P",1,1]],sol:[[[0,0],[0,1]],[[0,2],[0,1],[1,1]],[[1,1],[1,0],[2,0]],[[1,1],[1,2],[2,2]]]} },
+  tally:{ cap:"Exactly 3 purple cells in the outlined area.", wrong:{count:"Exactly 3 purple cells in the outlined area."}, after:0, guide:30000,
+    L:{n:4,sq:[["R",3,0],["B",3,3]],ci:[["P",0,0]],counts:[["P",3,1,1]],sol:[[[3,0],[2,0],[1,0],[1,1],[2,1],[3,1],[3,2],[2,2],[1,2],[0,2]],[[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]]]} }
+};
+var CORE=["draw","fill","mix","fix","together"];
+function lessonGroup(id){ return CORE.indexOf(id)>=0 ? "core" : id==="fork2" ? "fork" : id; }
+/* the special pieces on a level (each has its own practice board) */
+function levelMechs(L){
+  var m=[];
+  if((L.ci||[]).some(function(t){ return t[0]==="N"; })) m.push("brown");
+  if((L.gates||[]).some(function(g){ return g[3]; })) m.push("arrows");
+  if(L.ice && L.ice.length) m.push("ice");
+  if(L.portals && L.portals.length) m.push("portals");
+  if(L.bridges && L.bridges.length) m.push("bridges");
+  if(L.prisms && L.prisms.length) m.push("prisms");
+  if(L.counts && L.counts.length) m.push("tally");
+  if((L.gates||[]).some(function(g){ return !g[3]; })) m.push("gates");   // plain color gates (campaign from level 11)
+  return m;
 }
-function stopDemo(){   // clear timers + chrome; does NOT touch the board
-  demoTimers.forEach(clearTimeout); demoTimers=[];
-  demoing=false; demoFiring=false; demoSoon=false;
-  ghostEl.style.display="none"; demobanEl.classList.remove("show"); demoskipEl.classList.remove("show");
-  if(musicOn){ startMusic(); if(musicEl) fadeMusic(musicTargetVol(), 900); }   // ease the music back in
+/* does any circle need two lines? (two strokes of the solution start on it) */
+function needsTwoLines(L){
+  var n={}; (L.sol||L.demo||[]).forEach(function(st){ var k=st[0].join(); n[k]=(n[k]||0)+1; });
+  return (L.sq||[]).some(function(q){ return n[q[1]+","+q[2]]>1; });
 }
-var demoReturn=null;   // where the ghost hands the board back (default: campaign level 1)
-var demoReplay=null;   // re-run the SAME demo (reset its board, replay) for "Watch again"
-// proceed to play: reset the board to a fresh (undrawn) level and hand it over
-function demoProceed(){ if(ovDemoEnd) ovDemoEnd.classList.remove("show"); stopDemo(); var r=demoReturn; demoReturn=null; if(r) r(); else loadLevel(0); toast(T("Your turn!")); }
-// the demo finished on its own: DON'T auto-hand-back - ask first (read-confirm + watch-again)
-function demoFinish(){ stopDemo(); if(ovDemoEnd) ovDemoEnd.classList.add("show"); else demoProceed(); }
-function playDemoOn(demo, caps, marks){   // the board is already loaded; the ghost replays `demo`
-  if(!demo || demoing) return false;                        // `marks`["gi:ci"]={cap,hold}: pause on a
-  demoing=true;                                             // specific cell to change the caption
-  if(musicEl) fadeMusic(0, 400, function(){ if(demoing||demoSoon) try{ musicEl.pause(); }catch(e){} });   // no music over a tutorial (paused, not just quiet)
-  ghostEl.style.display="block"; ghostEl.style.transition="left .27s linear, top .27s linear";
-  demoskipEl.classList.add("show");
-  marks=marks||{};
-  var t=800, STEP=290;
-  demo.forEach(function(cells,gi){
-    (function(cap){ demoAt(t,function(){ demobanEl.textContent=cap; demobanEl.classList.add("show"); }); })(caps[Math.min(gi,caps.length-1)]);
-    (function(c0){ demoAt(t,function(){ fireDemo("pointerdown",c0); }); })(cells[0]);
-    for(var i=1;i<cells.length;i++){
-      t+=STEP;
-      (function(c){ demoAt(t,function(){ fireDemo("pointermove",c); }); })(cells[i]);
-      var mk=marks[gi+":"+i];
-      if(mk){ (function(cap){ demoAt(t+150,function(){ demobanEl.textContent=cap; }); })(mk.cap); t+=mk.hold; }
-    }
-    t+=450;
-    (function(cl){ demoAt(t,function(){ fireDemo("pointerup",cl); }); })(cells[cells.length-1]);
-    t+=1300;
+function mechSeen(){ return lsJSON("hm_flow2_mech"); }
+function markKnown(g){
+  if(g==="core"){ localStorage.setItem("hm_flow2_core","1"); localStorage.setItem("hm_flow2_seen","1"); }
+  else if(g==="fork") localStorage.setItem("hm_flow2_forktip","1");
+  else { var o=mechSeen(); o[g]=1; localStorage.setItem("hm_flow2_mech", JSON.stringify(o)); }
+}
+/* Known = its practice board was finished or skipped, or a level that uses it was solved.
+   Read fresh every time: a cloud save can arrive after the first start. */
+function knows(g){
+  if(g==="core" ? localStorage.getItem("hm_flow2_core") : g==="fork" ? localStorage.getItem("hm_flow2_forktip") : mechSeen()[g]) return true;
+  var uses=function(L){ return !!L && (g==="core" || (g==="fork" ? needsTwoLines(L) : levelMechs(L).indexOf(g)>=0)); }, k, p;
+  var d=lsJSON("hm_flow2_done"); for(k in d) if(d[k] && uses(LEVELS[+k])) return true;
+  var pd=lsJSON("hm_flow2_packdone"); for(p=0;p<PACKS.length;p++) for(k in (pd[PACKS[p].id]||{})) if(uses(PACKS[p].levels[+k])) return true;
+  var dd=lsJSON("hm_flow2_daily"); for(k in dd){ var q=k.split("-"); if(DAILY.length && uses(dailyLevelFor(new Date(+q[0],+q[1]-1,+q[2])))) return true; }
+  return false;
+}
+/* the boards to play before level L: the basics for someone new, then whatever L needs */
+function lessonsFor(L){
+  var q=levelMechs(L).filter(function(k){ return !knows(k); }), isNew=!knows("core");
+  if(needsTwoLines(L) && !knows("fork")){ q.push("fork"); if(!isNew && mode==="campaign" && q.length===1) q.push("fork2"); }
+  if(isNew) q=["draw","fill","mix","fix"].concat(q.length || mode!=="campaign" ? q : ["together"]);
+  return q;
+}
+var lesson=null, noLessons=false;   // lesson: {q, i, go, timers...} while practice boards are up
+function maybeLessons(){   // a level was just put on the board
+  if(lesson || noLessons || document.body.classList.contains("menuopen")) return;
+  var q=lessonsFor(curLevelObj); if(!q.length) return;
+  var m=mode, a=li, b=curPack, c=packIdx, d=dailyOff;
+  startLessons(q, function(){ if(m==="pack") loadPackLevel(b,c); else if(m==="daily") loadDaily(d); else loadLevel(a); });
+}
+function startLessons(q, go){ stopEraseTip(); hideToast(); if(lesson){ clearTimeout(lesson.tid); clearInterval(lesson.tick); } lesson={q:q, i:0, go:go, redrew:0}; mode="lesson"; showLesson(); }
+function showLesson(){
+  var S=LESSONS[lesson.q[lesson.i]];
+  hideGhost(); clearTimeout(lesson.tid); clearInterval(lesson.tick);
+  applyLevel(S.L);
+  document.body.classList.add("lesson");
+  lvNameEl.textContent=""; paintNote(); fadeBoard();
+  document.getElementById("lessonDots").innerHTML = lesson.q.length>1 ? lesson.q.map(function(_,i){ return '<i class="'+(i<lesson.i?"past":i===lesson.i?"on":"")+'"></i>'; }).join("") : "";
+  lesson.t0=lesson.touched=nowMs(); lesson.ghostAt=0; lesson.played=0; lesson.guided=false; lesson.tries=0;
+  (S.flash||[]).forEach(function(c,i){ setTimeout(function(){ if(lesson && curLevelObj===S.L && !solved){ bounceDot(c[0],c[1]); addBloom(c[0],c[1],flashColor(c),760); } }, 450+i*420); });
+  lesson.tick=setInterval(lessonTick, 200);
+}
+function flashColor(c){ var q=cellColorFull(c[0],c[1]), G=gates.filter(function(g){ return g.r===c[0]&&g.c===c[1]; })[0]; return HEX[G?G.col:q] || (theme==="light"?"#7a7284":"#efe7d6"); }
+/* the caption: what to do, or what's missing once the board looks finished */
+function paintLessonCap(n){
+  if(!lesson) return;
+  var S=LESSONS[lesson.q[lesson.i]], t;
+  if(solved) t=T("Solved");
+  else if(n) t = S.wrong && S.wrong[n] ? T(S.wrong[n]) : noteText(n);
+  else t = T(S.next && S.when() ? S.next : S.cap);
+  if(lvNameEl.textContent!==t){ lvNameEl.textContent=t; lvNameEl.classList.toggle("ok", solved); }
+}
+function lessonRedrew(){ if(lesson){ lesson.redrew++; lesson.tries++; } }   // pulled a line back or redrew one: no need for the `fix` board
+/* quiet help: after a pause the fingertip traces the next few cells; much later (or after a
+   few restarts) the next line shows dotted, like a hint. Both wait while the finger is down. */
+function lessonTick(){
+  if(!lesson || solved || boardHidden()) { if(lesson) lesson.touched=nowMs(); return; }
+  var S=LESSONS[lesson.q[lesson.i]], now=nowMs();
+  lesson.played+=200;
+  if(drag){ lesson.touched=now; return; }
+  if(S.after && now-lesson.touched>S.after && now>lesson.ghostAt){ var p=nextCells(S); if(p){ lesson.ghostAt=now+p.length*340+2600; ghostSlide(p); } }
+  if(!lesson.guided && (lesson.played>S.guide || lesson.tries>=4)){ lesson.guided=true; S.L.sol.forEach(function(st){ ghostStrokes.push({cells:st, color:ghostColorFor(st)}); }); }
+}
+/* the cells the fingertip should trace: the next bit of the first line that isn't drawn, or
+   back along a line that left the way */
+function nextCells(S){
+  for(var i=0;i<S.L.sol.length;i++){ var st=S.L.sol[i]; if(strokeDrawn(st)) continue;
+    var mine=null; ems.forEach(function(E){ if(E.r===st[0][0] && E.c===st[0][1] && (E.lock==null || tgts[E.lock].done)) E.legs.forEach(function(L){ if(L.cells[1] && (same(L.cells[1],st[1]) || E.max===1)) mine=L; }); });
+    if(!mine) return st.slice(0,3);
+    var n=0; while(n<mine.cells.length && n<st.length && same(mine.cells[n],st[n])) n++;
+    if(mine.jun>=0) continue;
+    if(n>=mine.cells.length) return st.slice(n-1,n+2);
+    return noteNow || S===LESSONS.fix ? mine.cells.slice(Math.max(n-1,mine.cells.length-4)).reverse() : null;   // another way may work too: only step in when it clearly didn't
+  }
+  return null;
+}
+var ghostT=[];
+function hideGhost(){ ghostT.forEach(clearTimeout); ghostT=[]; ghostEl.classList.remove("dbl","show"); ghostEl.style.display="none"; }
+function ghostSlide(cells){
+  hideGhost();
+  var s=cs(), at=function(c){ ghostEl.style.left=(c[1]*s+s/2)+"px"; ghostEl.style.top=(c[0]*s+s/2)+"px"; };
+  ghostEl.style.transition="none"; at(cells[0]); ghostEl.style.display="block"; void ghostEl.offsetWidth;
+  ghostEl.classList.add("show"); ghostEl.style.transition="";
+  cells.slice(1).forEach(function(c,i){ ghostT.push(setTimeout(function(){ at(c); }, 420+i*340)); });
+  ghostT.push(setTimeout(function(){ ghostEl.classList.remove("show"); }, 420+cells.length*340+250));
+  ghostT.push(setTimeout(hideGhost, 420+cells.length*340+600));
+}
+function fadeBoard(){ board.classList.remove("fadein"); void board.offsetWidth; board.classList.add("fadein"); }
+/* solved: the lines glint, then the next board fades in */
+function lessonWon(){
+  hideGhost(); hap("success");
+  ems.forEach(function(E){ E.legs.forEach(function(L){ if(L.cells.length>1) addSweep(L.cells,"#fff",0,560); }); }); junctions.forEach(function(J){ if(J.leg.length>1) addSweep(J.leg,"#fff",120,560); });
+  lesson.tid=setTimeout(nextLesson, 1000);
+}
+function nextLesson(){
+  if(!lesson) return;
+  var g=lessonGroup(lesson.q[lesson.i]); lesson.i++;
+  if(lesson.q[lesson.i]==="fix" && lesson.redrew) lesson.i++;
+  var n=lesson.q[lesson.i];
+  if(!n || lessonGroup(n)!==g) markKnown(g);
+  if(n) showLesson(); else endLessons();
+}
+/* Skip: on to the level at once. Only what's on the board counts as seen; anything still
+   waiting comes before the next level that needs it. */
+function skipLessons(){ if(!lesson) return; markKnown(lessonGroup(lesson.q[lesson.i])); endLessons(); }
+function endLessons(){ var go=lesson.go; noLessons=true; try{ go(); } finally{ noLessons=false; } fadeBoard(); }
+/* any real level on the board ends practice (called by applyLevel) */
+function leaveLessons(){
+  if(!lesson) return;
+  clearTimeout(lesson.tid); clearInterval(lesson.tick); lesson=null; hideGhost();
+  document.body.classList.remove("lesson"); document.getElementById("lessonDots").innerHTML="";
+}
+/* practice from "How to play" or a pack's page: whatever was on the board comes back as it was */
+function practice(q, after){
+  var fromMenu=document.body.classList.contains("menuopen");
+  if(lesson && !after){ hideMenu(); showLesson(); return; }   // already practising: back to that board
+  var L=curLevelObj, m=mode, a=li, b=curPack, c=packIdx, d=dailyOff, sn=solved?null:takeSnap(), un=undoStack.slice();
+  hideMenu();
+  startLessons(q, function(){
+    if(after){ after(); return; }
+    if(m==="pack") loadPackLevel(b,c); else if(m==="daily") loadDaily(d); else loadLevel(a);
+    if(sn && curLevelObj===L){ restoreState(sn); undoStack=un; updateUndoUI(); }
+    if(fromMenu) showMenu();
   });
-  demoAt(t+1400,demoFinish);
-  return true;
 }
-function playDemo(){
-  var demo=LEVELS[0] && LEVELS[0].demo;
-  if(!demo || demoing) return false;
-  // hand the board back to wherever the player was (not campaign level 1), and keep
-  // their saved position: the demo borrows level 1 without overwriting it
-  var back = mode==="pack" ? {p:curPack,k:packIdx} : mode==="daily" ? {d:dailyOff} : {l:li};
-  var savedI=null; try{ savedI=localStorage.getItem("hm_flow2_i"); }catch(e){}
-  hideMenu();   // "Show me" can be launched from the main menu, which would hide the board
-  loadLevel(0);
-  try{ if(savedI!=null) localStorage.setItem("hm_flow2_i", savedI); }catch(e){}
-  demoReturn=function(){
-    if(back.p!=null) loadPackLevel(back.p, back.k);
-    else if(back.d!=null) loadDaily(back.d);
-    else loadLevel(back.l);
-  };
-  // pause on the mix cell of level 1's baked solution (no gates until level 11)
-  var caps=[T("Drag a line out of a circle…"),T("Now bring in the other color…"),T("Fill the board and light every square to win!")];
-  var marks={ "1:7":  { cap:T("Where colors meet, they MIX - red + blue makes purple!"), hold:1700 },
-      "1:18": { cap:T("Cover every cell and light each square to win!"), hold:1100 } };
-  demoReplay=function(){ loadLevel(0); try{ if(savedI!=null) localStorage.setItem("hm_flow2_i", savedI); }catch(e){} playDemoOn(demo, caps, marks); };
-  return playDemoOn(demo, caps, marks);
-}
-function loadTutorial(){ if(!playDemo()) document.getElementById("ovHelp").classList.add("show"); }
 function cs(){ return board.clientWidth/N; }
 function same(a,b){ return a[0]===b[0] && a[1]===b[1]; }
 function inb(r,c){ return r>=0 && c>=0 && r<N && c<N; }
@@ -1425,7 +1503,8 @@ function bridgesOK(){
   }
   return true;
 }
-function bounceDot(r,c){ var rd=[].slice.call(dotL.querySelectorAll(".dot")).filter(function(d){ return +d.dataset.dr===r && +d.dataset.dc===c; })[0]; if(rd){ rd.classList.remove("bounce"); void rd.offsetWidth; rd.classList.add("bounce"); } }
+function dotAt(r,c){ return dotL.querySelector('.dot[data-dr="'+r+'"][data-dc="'+c+'"]'); }
+function bounceDot(r,c){ var rd=dotAt(r,c); if(rd){ rd.classList.remove("bounce"); void rd.offsetWidth; rd.classList.add("bounce"); } }
 
 function buildGrid(){
   var h="", s=100/N;
@@ -1591,7 +1670,7 @@ function recomputeTargets(){
   });
   // a circle that WAS fed and no longer is (e.g. a mix delivered to it, then the mix
   // broke): the line pops out of the square with a little tone.
-  if(!demoing) for(var j=0;j<tgts.length;j++) if(prev[j] && !tgts[j].done) popOut(tgts[j]);
+  for(var j=0;j<tgts.length;j++) if(prev[j] && !tgts[j].done) popOut(tgts[j]);
 }
 function popOut(T){
   bounceDot(T.r, T.c);
@@ -1622,8 +1701,7 @@ function cellAt(x,y){
   return [r,c];
 }
 board.addEventListener("pointerdown", function(e){
-  if(demoing && !demoFiring) return;   // ignore real touches while the demo plays
-  stopEraseTip();
+  stopEraseTip(); if(lesson) hideGhost();
   if(!e.isPrimary || solved) return; ensureAudio();
   var cell=cellAt(e.clientX,e.clientY); if(!cell) return;
   var o=occAt(cell[0],cell[1]);
@@ -1631,11 +1709,12 @@ board.addEventListener("pointerdown", function(e){
   // on a bridge, grab the line drawn ON TOP (what the player sees/touches), not the
   // under-pass that occAt happens to find first.
   if(isBridge(cell[0],cell[1])){ var tp=topPassAt(cell[0],cell[1]); if(tp) o=tp; }
-  preGesture=snapState();               // snapshot before this gesture mutates the board (for undo)
+  fingerAt=[e.clientX,e.clientY]; fingerCell=cell;
+  preGesture=takeSnap();                // snapshot before this gesture mutates the board (for undo)
   drawSteps=0; melodyReset();
   var pri=prismStartAt(cell[0],cell[1]);
-  if(pri===-2){ toast(T("Feed the prism its color first!")); drag=null; }
-  else if(pri===-3){ drag=null; }       // fully-drawn prism: retreat rays by their tips (or Undo)
+  if(pri===-2){ drag=null; var PT=tgtAt(cell[0],cell[1]); if(PT) refuseStar(PT); flashNote(T("Feed the prism its color first")); }
+  else if(pri===-3) drag={t:"full", cell:cell.slice()};   // both rays drawn: a drag redraws one of them
   else if(pri>=0){
     var PE=ems[pri];
     PE.legs.push({cells:[[PE.r,PE.c]], jun:-1});
@@ -1664,18 +1743,19 @@ board.addEventListener("pointerdown", function(e){
     var now=Date.now(), isDbl=(lastEmTap.e===o.e && now-lastEmTap.t<DBL_MS);
     lastEmTap={e:o.e, t:now};
     if(isDbl){
-      if(!demoing) markEraseTip();
+      markEraseTip();
       // double-tap resets the whole square (all rays), starts a fresh one so a double-tap-drag redraws
       while(E.legs.length){ destroyJunctionOf(E.legs[0]); E.legs.splice(0,1); }
       reconcile();   // re-derive every square's done-state: one this square fed directly must pop out
       E.legs.push({cells:[[E.r,E.c]], jun:-1}); drag={t:"em", e:o.e, l:0};
       lastEmTap={e:-1, t:0};
     } else {
-      // reuse a stray (undrawn) ray if any; else add a new ray up to 4 (the square's 4 neighbours); else nothing
+      // reuse a stray (undrawn) line if any; else start a new one while the circle may still have one;
+      // else wait for the finger to move: a drag REDRAWS a line, a single tap changes nothing
       var strayIdx=-1; for(var li=0;li<E.legs.length;li++) if(E.legs[li].cells.length<=1){ strayIdx=li; break; }
       if(strayIdx>=0){ E.legs[strayIdx]={cells:[[E.r,E.c]], jun:-1}; drag={t:"em", e:o.e, l:strayIdx}; }
-      else if(E.legs.length<4){ E.legs.push({cells:[[E.r,E.c]], jun:-1}); drag={t:"em", e:o.e, l:E.legs.length-1}; }
-      else { drag=null; }   // all 4 rays out - a single tap does nothing (double-tap resets)
+      else if(E.legs.length<E.max){ E.legs.push({cells:[[E.r,E.c]], jun:-1}); drag={t:"em", e:o.e, l:E.legs.length-1}; }
+      else drag={t:"full", e:o.e, cell:cell.slice()};
     }
   } else if(o.t==="em"){
     var E2=ems[o.e], leg=E2.legs[o.l], isHead=(o.idx===leg.cells.length-1), oe=o.e, ol=o.l, oidx=o.idx;
@@ -1702,20 +1782,53 @@ board.addEventListener("pointerdown", function(e){
   renderPaths();
 });
 board.addEventListener("pointermove", function(e){
-  if(demoing && !demoFiring) return;
   if(!drag || !e.isPrimary) return;
-  var cell=cellAt(e.clientX,e.clientY); if(!cell) return;
-  step(cell);
+  dragTo(e.clientX, e.clientY);
 });
+/* follow the finger between two pointer events cell by cell, so a fast drag doesn't skip cells */
+var fingerAt=null, fingerCell=null;
+function dragTo(x,y){
+  var a=fingerAt||[x,y], n=Math.max(1, Math.ceil(Math.hypot(x-a[0],y-a[1])/(cs()*0.3)));
+  for(var i=1;i<=n && drag;i++){ var px=a[0]+(x-a[0])*i/n, py=a[1]+(y-a[1])*i/n, cell=cellAt(px,py); if(cell) enterCell(cell,px,py); }
+  fingerAt=[x,y];
+}
+/* the finger moved into another cell. Crossing a CORNER (up-left, down-right...) goes through the
+   free cell on the finger's side of it; without that, a diagonal drag left the line behind. */
+function enterCell(cell,px,py){
+  if(fingerCell && same(cell,fingerCell)) return;
+  var was=fingerCell; fingerCell=cell;
+  var leg=legOf(drag), h=drag.cell || (leg && leg[leg.length-1]);
+  // the line just came out of a portal's twin while the finger is still at the entrance: what it
+  // crosses on its way over there isn't drawn (or undone). drag.warp = how close to the twin it
+  // has come; the line carries on when it gets there. Turning away, back along the line, retreats.
+  if(drag.warp){
+    var wd=Math.abs(cell[0]-h[0])+Math.abs(cell[1]-h[1]), back=indexIn(leg, cell[0], cell[1]);
+    if(wd<drag.warp) drag.warp=wd;
+    else if(back>=0 && back<leg.length-2){ drag.warp=0; leg.splice(retreatCut(leg, back)); penTick(false); reconcileAndFixDrag(); renderPaths(); }
+    return;
+  }
+  if(was && h && same(was,h) && Math.abs(cell[0]-h[0])===1 && Math.abs(cell[1]-h[1])===1){
+    if(leg && leg.length>2 && same(leg[leg.length-3],cell)) step(leg[leg.length-2].slice());   // sliding back around a corner
+    else {
+      var s=cs(), rect=board.getBoundingClientRect(), dx=Math.abs(px-rect.left-(h[1]*s+s/2)), dy=Math.abs(py-rect.top-(h[0]*s+s/2));
+      var via=[[h[0],cell[1]],[cell[0],h[1]]]; if(dy>dx) via.reverse();
+      for(var i=0;i<2;i++){ var v=via[i]; if(!occAt(v[0],v[1]) && !isWall(v[0],v[1]) && !portTwin(v[0],v[1])){ step(v); break; } }
+    }
+  }
+  if(drag) step(cell);
+}
 // end of every gesture: ANY move (a mix, a retreat, a cut - not just a delivery) can be
 // the one that completes the board, so check for the win here too
-board.addEventListener("pointerup", function(){ if(demoing && !demoFiring) return;
-  var dl=(!demoing && drag && drag.t==="em") ? legOf(drag) : null;
-  drag=null; pruneStrayLegs(); checkWin(true); pushUndo(); renderPaths();
-  if(dl && dl.length>=3 && !solved && !isTut && mode==="campaign" && li>=2 && !eraseTipSeen() && !toastEl.classList.contains("show"))
+board.addEventListener("pointerup", function(){
+  var dl=(drag && drag.t==="em") ? legOf(drag) : null;
+  endGesture();
+  if(dl && dl.length>=3 && !solved && mode==="campaign" && li>=2 && !eraseTipSeen() && !toastEl.classList.contains("show"))
     showEraseTip(dl[Math.floor(dl.length/2)]);
 });
-board.addEventListener("pointercancel", function(){ if(demoing && !demoFiring) return; drag=null; pruneStrayLegs(); checkWin(true); pushUndo(); renderPaths(); });
+board.addEventListener("pointercancel", endGesture);
+function endGesture(){
+  if(drag && drag.redraw && preGesture && (legOf(drag)||[]).length<=1) restoreState(preGesture);   // out of the circle and straight back in: the old line returns
+  drag=null; fingerAt=null; fingerCell=null; pruneStrayLegs(); settleWaits(); checkWin(); pushUndo(); renderPaths(); }
 board.addEventListener("contextmenu", function(e){ e.preventDefault(); });
 /* CUTTING a line is deliberate: a single tap on a line never changes it (stray taps
    used to undo work). The cut happens on a DOUBLE-TAP at that spot, or - for "press
@@ -1724,7 +1837,7 @@ function lineCut(o, cell, doCut){
   var key=o.t+":"+(o.e!=null?o.e+"."+o.l:o.i)+"@"+cell[0]+","+cell[1], now=Date.now();
   var isDbl=(lastLineTap.key===key && now-lastLineTap.t<DBL_MS);
   lastLineTap={key:key, t:now};
-  if(isDbl){ lastLineTap={key:"", t:0}; if(!demoing) markEraseTip(); doCut(); }
+  if(isDbl){ lastLineTap={key:"", t:0}; markEraseTip(); doCut(); }
   else drag={t:"pending", cell:cell.slice(), cut:doCut};
 }
 /* ---- teach double-tap to erase, ONCE: on campaign level 3+ right after the player's
@@ -1735,15 +1848,42 @@ var eraseTipTid=0, undoTimes=[];
 function eraseTipSeen(){ return !!localStorage.getItem("hm_flow2_erasetip"); }
 function markEraseTip(){ localStorage.setItem("hm_flow2_erasetip","1"); }
 function stopEraseTip(){ if(!eraseTipTid) return; clearTimeout(eraseTipTid); eraseTipTid=0;
-  if(!demoing){ ghostEl.classList.remove("dbl"); ghostEl.style.display="none"; } }
+  hideGhost(); }
 function showEraseTip(cell){
-  if(eraseTipSeen() || demoing) return; markEraseTip();
-  toast(T("Tip: double tap anywhere on the line to backtrack the line to that point. Double tap the circle to erase the whole line!"), 6500);
+  if(eraseTipSeen() || lesson) return; markEraseTip();
+  toast(T("Double-tap a line to cut it there. Double-tap its circle to erase it."), 6500);
   if(!cell) return;
   var s=cs(); ghostEl.style.transition="none";
   ghostEl.style.left=(cell[1]*s+s/2)+"px"; ghostEl.style.top=(cell[0]*s+s/2)+"px"; ghostEl.style.display="block";
-  ghostEl.classList.remove("dbl"); void ghostEl.offsetWidth; ghostEl.classList.add("dbl");
+  ghostEl.classList.remove("dbl"); void ghostEl.offsetWidth; ghostEl.classList.add("dbl","show");
   eraseTipTid=setTimeout(stopEraseTip, 3000);
+}
+/* which line a drag out of a full circle (or prism) redraws: the one leaving in that direction;
+   else one that isn't connected yet; else the newest. A prism's two rays differ in color, so
+   there it never guesses: no match and nothing loose = null, and nothing happens. */
+function redrawPick(d, cell){
+  var c=[], k=d.e;
+  if(k!=null) ems[k].legs.forEach(function(L,l){ c.push({e:k,l:l,cells:L.cells,jun:L.jun}); });
+  else ems.forEach(function(E,e){ if(E.lock!=null && E.r===d.cell[0] && E.c===d.cell[1]) E.legs.forEach(function(L,l){ c.push({e:e,l:l,cells:L.cells,jun:L.jun}); }); });
+  for(var i=0;i<c.length;i++) if(c[i].cells[1] && same(c[i].cells[1],cell)) return c[i];
+  for(var j=c.length-1;j>=0;j--){ var h=c[j].cells[c[j].cells.length-1], T=tgtAt(h[0],h[1]); if(c[j].jun<0 && !(T && T.col===ems[c[j].e].col)) return c[j]; }
+  return k!=null ? c[c.length-1] : null;
+}
+/* LINES THAT WAIT AT A STAR: a line pulled up to a star while its color is still wrong stops in
+   front of it. Once another line turns it into the right color, it goes in by itself - so the
+   same lines win in whichever order they're drawn. Returns true if one connected. */
+function settleWaits(){
+  var hit=false, keep={};
+  function go(cells, col, star, fx){
+    var T=tgtAt(star[0],star[1]); if(!T || T.done || T.col!==col) return false;
+    cells.push([T.r,T.c]); T.done=true; hit=true;
+    addBloom(T.r,T.c, HEX[T.col], 760); addSweep(cells.slice(), "#fff", 0, 480); bounceDot(T.r,T.c); sfxDone();
+    return true;
+  }
+  junctions.forEach(function(J){ if(J.jun>=0) return; var h=J.leg[J.leg.length-1], k=h[0]+","+h[1]; if(waits[k] && !go(J.leg, J.sec, waits[k])) keep[k]=waits[k]; });
+  ems.forEach(function(E){ E.legs.forEach(function(L){ if(L.jun>=0 || L.cells.length<2) return; var h=L.cells[L.cells.length-1], k=h[0]+","+h[1]; if(waits[k] && !go(L.cells, E.col, waits[k])) keep[k]=waits[k]; }); });
+  waits=keep;   // a line that moved on no longer waits
+  return hit;
 }
 function legOf(d){ return d.t==="em" ? (ems[d.e].legs[d.l]&&ems[d.e].legs[d.l].cells) : (junctions[d.i]&&junctions[d.i].leg); }
 
@@ -1751,19 +1891,28 @@ function step(cell){
   if(drag.t==="pending"){   // pressed mid-line: the cut commits once the finger actually moves
     if(same(cell, drag.cell)) return;
     var cut=drag.cut; drag=null; cut();
-    lastLineTap={key:"", t:0};
     if(!drag) return;
+  }
+  if(drag.t==="full"){      // pressed a circle that has all its lines: moving out of it redraws one
+    if(Math.abs(cell[0]-drag.cell[0])+Math.abs(cell[1]-drag.cell[1])!==1 || isWall(cell[0],cell[1])) return;
+    var rp=redrawPick(drag, cell); if(!rp){ drag=null; return; }
+    var RL=ems[rp.e].legs[rp.l];
+    if(RL.jun>=0) detachFeeder(RL);
+    RL.cells=RL.cells.slice(0,1); drag={t:"em", e:rp.e, l:rp.l, redraw:true};
+    reconcileAndFixDrag(); if(!drag) return;
+    if(mode==="lesson") lessonRedrew();
   }
   var leg=legOf(drag); if(!leg){ drag=null; return; }
   var head=leg[leg.length-1];
   if(same(cell,head)) return;
+  lastEmTap={e:-1,t:0}; lastLineTap={key:"",t:0};   // the finger moved: this was a drag, so the next press is never the second tap of a double-tap
   if(leg.length>1 && same(cell, leg[leg.length-2])){
     // if head and the previous cell aren't adjacent, the last step was a PORTAL WARP:
     // the finger still hovering on the entry cell is NOT a retreat - ignore it,
     // or the twin pops the instant it appears (the "portals don't teleport" bug).
     var pv2=leg[leg.length-2];
     if(Math.abs(head[0]-pv2[0])+Math.abs(head[1]-pv2[1])!==1) return;
-    leg.pop(); penTick(false); reconcileAndFixDrag(); renderPaths(); return;
+    leg.pop(); penTick(false); reconcileAndFixDrag(); renderPaths(); if(mode==="lesson") lessonRedrew(); return;
   }
   // retreating back PAST a portal (onto the cell before its entry) pops the warp pair
   if(leg.length>2 && same(cell, leg[leg.length-3])){
@@ -1781,10 +1930,10 @@ function step(cell){
   }
   var o=occAt(cell[0],cell[1]);
   if(!o){
-    leg.push(cell); lastEmTap={e:-1,t:0}; lastLineTap={key:"",t:0}; penTick(true);   // a drawn stroke clears the double-tap window, so re-tapping a square to fork never reads as a reset
+    leg.push(cell); penTick(true);
     var tw=portTwin(cell[0],cell[1]);                      // warp: entering a portal carries the line out of its twin
     if(tw && !isWall(tw[0],tw[1]) && !occAt(tw[0],tw[1])){
-      leg.push([tw[0],tw[1]]);
+      leg.push([tw[0],tw[1]]); drag.warp=Math.abs(tw[0]-cell[0])+Math.abs(tw[1]-cell[1]);
       addBloom(cell[0],cell[1],"#f45fa8",420); addBloom(tw[0],tw[1],"#f45fa8",560);
       try{ voice(520,0.16,{type:"sine",to:1240,gl:0.12,lp:2800,g:0.045,atk:0.004}); }catch(_e){}
     }
@@ -1803,7 +1952,7 @@ function step(cell){
       if(!v) return false;
       return (v[0]!==0)!==(d0[0]!==0);   // different axes
     });
-    if(okX){ leg.push(cell); lastEmTap={e:-1,t:0}; lastLineTap={key:"",t:0}; penTick(true); renderPaths(); }
+    if(okX){ leg.push(cell); penTick(true); renderPaths(); }
     return;   // parallel entry into an occupied bridge is blocked
   }
 
@@ -1837,7 +1986,7 @@ function step(cell){
         MJ.jun=junctions.length-1; oleg2.jun=junctions.length-1;
         addBloom(cell[0],cell[1], HEX[ns], 660); drawSteps=0; sfxJun(); hap("medium"); discover(ns,cell[0],cell[1]);
         drag = exc2.length ? null : {t:"jun", i:junctions.length-1};
-        recomputeTargets();   // the new blend may already reach its circle - light it now
+        recomputeTargets(); if(!drag) settleWaits();   // the new blend may already reach its star, or wait in front of it
         renderPaths(); return;
       }
       rejectMix(cell); return;
@@ -1865,7 +2014,7 @@ function step(cell){
       // tip merge (no excess): keep drawing the blend. Mid merge: the excess IS the blend leg - end
       // the drag so the finger doesn't fight the far-away head; grab the junction to reroute.
       drag = excess.length ? null : {t:"jun", i:junctions.length-1};
-      recomputeTargets();   // e.g. a mid-line mix whose blend tail already ends on its circle
+      recomputeTargets(); if(!drag) settleWaits();   // e.g. a mid-line mix whose tail already ends on its star, or waits in front of it
       renderPaths(); return;
     }
     // THIRD COLOR INTO A FEEDER: the other line already feeds a junction (e.g. blue
@@ -1888,7 +2037,7 @@ function step(cell){
         FJ.sec=deep;                                 // the fed junction deepens: e.g. purple -> brown
         addBloom(cell[0],cell[1],HEX[sec],660); addBloom(FJ.cell[0],FJ.cell[1],HEX[deep],660);
         drawSteps=0; sfxJun(); hap("medium"); discover(sec,cell[0],cell[1]); discover(deep,FJ.cell[0],FJ.cell[1]);
-        drag=null; reconcileAndFixDrag(); renderPaths(); checkWin(); return;
+        drag=null; reconcileAndFixDrag(); settleWaits(); renderPaths(); checkWin(); return;
       }
     }
     rejectMix(cell); return;   // an illegal mix (blend already made, or the other pipe already feeds a circle)
@@ -1909,7 +2058,7 @@ function step(cell){
       myL2.jun=junctions.length-1; PJ.jun=junctions.length-1;
       addBloom(cell[0],cell[1], HEX[ns2], 660); drawSteps=0; sfxJun(); hap("medium"); discover(ns2,cell[0],cell[1]);
       drag = exc3.length ? null : {t:"jun", i:junctions.length-1};
-      recomputeTargets();
+      recomputeTargets(); if(!drag) settleWaits();
       renderPaths(); return;
     }
     rejectMix(cell); return;
@@ -1925,7 +2074,7 @@ function step(cell){
       myL3.cells.push(cell);
       myL3.jun=o.i; TJ.sec="N"; TJ.triple=true;    // the junction now takes THREE feeders
       addBloom(cell[0],cell[1], HEX.N, 660); drawSteps=0; sfxJun(); hap("medium"); discover("N",cell[0],cell[1]);
-      drag=null; reconcileAndFixDrag(); recomputeTargets(); renderPaths(); checkWin(); return;
+      drag=null; reconcileAndFixDrag(); recomputeTargets(); settleWaits(); renderPaths(); checkWin(); return;
     }
     // not a valid triple -> leave the junction as it was (no-op, like before)
   }
@@ -1950,59 +2099,81 @@ function step(cell){
       sfxDone(); renderPaths(); checkWin(); return;
     }
   }
+  // a star that can't take this line (yet): it says so, and the line waits in front of it
+  var RT=tgtAt(cell[0],cell[1]);
+  if(RT){ if(!RT.done && (drag.t==="jun" || leg.length>1)) waits[head[0]+","+head[1]]=[RT.r,RT.c]; refuseStar(RT); }
+}
+/* "not this color": a small shake and, on an unlit star, the colors it's made of for a moment */
+function refuseStar(T){
+  var key="s"+T.r+","+T.c, now=nowMs();
+  if(key===lastReject.key && now-lastReject.t<600) return;
+  lastReject={key:key, t:now}; hap("error");
+  try{ voice(180,0.16,{type:"triangle", to:120, gl:0.12, lp:900, g:0.05, atk:0.004}); }catch(_e){}
+  var d=dotAt(T.r,T.c); if(d){ d.classList.remove("nope"); void d.offsetWidth; d.classList.add("nope"); }
+  if(!T.done) T.askUntil=now+1800;
 }
 
 /* ---------- coverage & win ---------- */
 function coverage(){
-  var set={};
-  ems.forEach(function(E){ set[E.r+","+E.c]=1; E.legs.forEach(function(Lg){ Lg.cells.forEach(function(c){ set[c[0]+","+c[1]]=1; }); }); });
+  var set={};   // an unlit star (or unfed prism) doesn't count: the bar only fills up when it's lit
+  ems.forEach(function(E){ if(E.lock==null) set[E.r+","+E.c]=1; E.legs.forEach(function(Lg){ Lg.cells.forEach(function(c){ set[c[0]+","+c[1]]=1; }); }); });
   junctions.forEach(function(J){ J.leg.forEach(function(c){ set[c[0]+","+c[1]]=1; }); });
-  tgts.forEach(function(T){ set[T.r+","+T.c]=1; });
+  tgts.forEach(function(T){ if(T.done) set[T.r+","+T.c]=1; });
   return Object.keys(set).length;
 }
 function toast(msg, ms){ toastEl.textContent=msg; toastEl.classList.add("show"); if(toastTid) clearTimeout(toastTid);
   var dur=ms||Math.max(1800, Math.min(5200, Math.round((""+msg).length*52)));   // longer messages linger longer
   toastTid=setTimeout(function(){ toastEl.classList.remove("show"); },dur); }
 function hideToast(){ if(toastTid) clearTimeout(toastTid); toastEl.classList.remove("show"); }
-/* every DRAWN ray must end at a junction (merged) or a delivered circle - no loose ends */
-function noDangling(){
-  for(var e=0;e<ems.length;e++){ var L=ems[e].legs;
-    for(var l=0;l<L.length;l++){ var lg=L[l]; if(lg.cells.length<=1) continue;
-      if(lg.jun>=0) continue;
-      var h=lg.cells[lg.cells.length-1], HT=tgtAt(h[0],h[1]); if(HT && HT.col===ems[e].col) continue;   // must be ITS circle
-      return false;
-    }
-  }
-  // a mix must PAY OFF: its blend has to feed a deeper mix (chain) or DELIVER to a
-  // matching circle. A blend that just stubs out - or winds around to fill cells and
-  // dead-ends nowhere - is not a real connection (that's how junk mixes cheat coverage).
-  for(var j=0;j<junctions.length;j++){ var J=junctions[j];
-    if(J.jun>=0) continue;                                    // chains into a deeper mix
-    var bh=J.leg[J.leg.length-1], BT=tgtAt(bh[0],bh[1]);
-    if(BT && BT.col===J.sec) continue;                        // delivers to its own circle
-    return false;                                             // otherwise it's a dead-end mix
-  }
-  return true;
+/* LOOSE ENDS: the end cell of every line that stops in the open. A drawn line must run into a
+   mix or its own star, and a mix must pay off: feed a deeper mix or reach ITS star. */
+function looseEnds(){
+  var out=[];
+  function end(cells, col){ var h=cells[cells.length-1], T=tgtAt(h[0],h[1]); if(!(T && T.col===col)) out.push(h); }
+  ems.forEach(function(E){ E.legs.forEach(function(L){ if(L.cells.length>1 && L.jun<0) end(L.cells, E.col); }); });
+  junctions.forEach(function(J){ if(!(J.jun>=0)) end(J.leg, J.sec); });
+  return out;
 }
-/* quiet: the end-of-gesture check (finger lifted / undo) - it must not nag about
-   coverage on every move, but once the board is full and every circle is lit it
-   still explains why that isn't a win (loose end, gate, ice, ...). */
-function checkWin(quiet){
+/* WHAT'S MISSING on a board that looks finished: every star is lit, or there's no empty cell
+   left. null while there's nothing to point out - and null on a board that wins. The note shows
+   under the level name for as long as it's true, and the board marks the spot (renderPaths). */
+function boardNote(){
+  if(solved || !tgts.length) return null;
+  var dark=tgts.filter(function(t){ return !t.done; }).length, cov=coverage(), goal=paintTarget();
+  if(dark) return cov+dark>=goal ? "star" : null;
+  if(cov<goal) return "cover";
+  if(looseEnds().length) return "loose";
+  for(var i=0;i<gates.length;i++){ var G=gates[i]; if(colorAt(G.r,G.c)!==G.col) return "gate"; if(!dirOK(G)) return "arrow"; }
+  if(!iceOK()) return "ice";
+  if(!bridgesOK()) return "bridge";
+  if(!countersOK()) return "count";
+  return null;
+}
+function noteText(n){
+  if(n==="cover") return T("Cover the whole board")+" · "+coverage()+"/"+paintTarget();
+  return T({star:"A star isn't lit yet", loose:"A line has a loose end", gate:"A gate has the wrong color", arrow:"Follow the arrows straight",
+    ice:"Go straight over ice", bridge:"Go straight over bridges", count:"A number doesn't match yet"}[n]);
+}
+/* paints the note in place of the coverage bar. Mid-drag no new note appears, but one that
+   stopped being true goes away. flashNote: a short message in the same spot. */
+var noteEl=document.getElementById("noteMsg"), noteNow=null, noteFlash=null;
+function flashNote(txt, ms){ noteFlash={txt:txt, until:nowMs()+(ms||2200)}; paintNote(); }
+function paintNote(){
+  var n=boardNote(); if(drag && n!==noteNow) n=null;
+  noteNow=n;
+  if(mode==="lesson"){ paintLessonCap(n); return; }
+  if(noteFlash && (solved || nowMs()>noteFlash.until)) noteFlash=null;
+  var txt = noteFlash ? noteFlash.txt : n ? noteText(n) : "";
+  if(noteEl.textContent!==txt){ noteEl.textContent=txt; document.body.classList.toggle("noted", !!txt); }
+}
+/* run after every change to the board: a delivery, the end of a gesture, an undo */
+function checkWin(){
   if(solved) return;    // the delivery check and the end-of-gesture check can both run
   recomputeTargets();   // never let a stale flag hide (or fake) a win
-  if(!tgts.every(function(t){ return t.done; })) return;
-  if(coverage()<paintTarget()){ if(!quiet) toast(T("Cover the whole board to finish!")); return; }
-  if(!noDangling()){ toast(T("A pipe has a loose end!")); return; }
-  for(var gi=0;gi<gates.length;gi++){ var GG=gates[gi];
-    if(colorAt(GG.r,GG.c)!==GG.col){ toast(T("A gate needs the right color!")); return; }
-    if(!dirOK(GG)){ toast(T("Ride arrows straight through, the way they point!")); return; }
-  }
-  if(!iceOK()){ toast(T("Lines must pass straight through ice!")); return; }
-  if(!bridgesOK()){ toast(T("Bridges must be crossed straight!")); return; }
-  if(!countersOK()){ toast(T("A number tile needs its EXACT count!")); return; }
+  if(!tgts.every(function(t){ return t.done; }) || boardNote()) return;
+  if(mode==="lesson"){ solved=true; preGesture=null; lessonWon(); return; }
   solved=true; preGesture=null; sfxWin(); playWinCascade(); hap("success");
   updateUndoUI(); updateHintUI();
-  if(demoing) return;   // the ghost demo celebrates but earns nothing - no progress, no overlay
   solveCount++; localStorage.setItem("hm_flow2_solves",""+solveCount);
   var askReview=reviewDue(), teaserEnd=null;
   var wn=document.getElementById("btnWinNext"), wm=document.getElementById("winMsg");
@@ -2054,7 +2225,8 @@ function renderDots(){
     var g=CBGLYPH[col]||col, fs=Math.round(sz*(shape==="sq" ? 0.58 : 0.54)*(g.length>1 ? 0.76 : 1));   // scales with the board; "Br" a touch smaller
     var cb = cbOn ? '<span class="cb" style="font-size:'+fs+'px">'+g+'</span>' : '';
     if(cbOn) star=false;   // color-blind: the letter replaces the ✦ on squares
-    return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st">✦</span>':'')+cb+'</div>';
+    var needs = shape==="sq" && NEEDS[col].length>1 ? '<span class="needs" style="font-size:'+Math.round(sz*0.25)+'px">'+NEEDS[col].map(function(k){ return '<i style="background:'+HEX[k]+'">'+(cbOn?CBGLYPH[k]:'')+'</i>'; }).join("")+'</span>' : '';
+    return '<div class="dot '+shape+(cbOn?' cbm':'')+'" data-dr="'+r+'" data-dc="'+c+'" style="left:'+(c*s+off)+'px;top:'+(r*s+off)+'px;width:'+sz+'px;height:'+sz+'px;background:'+HEX[col]+'">'+(star?'<span class="st" style="font-size:'+Math.round(sz*0.6)+'px">✦</span>':'')+needs+cb+'</div>';
   }
   ems.forEach(function(E){ if(E.lock!=null) return; h+=dot(E.col,E.r,E.c,"ci",false); });   // emitters are round… (prism rays draw with the prism)
   tgts.forEach(function(T){
@@ -2081,12 +2253,12 @@ function nowMs(){ return (window.performance&&performance.now)?performance.now()
 var discovered=null, DISC_NAME={O:"Orange!",G:"Green!",P:"Purple!",N:"Brown!"};
 function discoveredSet(){ if(!discovered){ try{ discovered=lsJSON("hm_flow2_discovered"); }catch(e){ discovered={}; } } return discovered; }
 function discover(col,r,c){
-  if(demoing || "OGPN".indexOf(col)<0) return;      // only the mixed colors, and not during the ghost demo
+  if("OGPN".indexOf(col)<0) return;      // only the mixed colors
   var D=discoveredSet(); if(D[col]) return;
   D[col]=1; localStorage.setItem("hm_flow2_discovered", JSON.stringify(D));
   addBloom(r,c, HEX[col], 1200);                    // an extra-big celebratory bloom on top of the normal one
   var s=cs(), el=document.createElement("div");
-  el.className="discpop"; el.textContent=T(DISC_NAME[col]||""); el.style.color=HEX[col];
+  el.className="discpop"; el.textContent=T(DISC_NAME[col]||""); el.style.color=lighten(HEX[col],0.6);   // light, so it reads on top of its own line
   el.style.left=(c*s+s/2)+"px"; el.style.top=(r*s+s/2)+"px";
   dotL.appendChild(el); setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 1300);
   if(soundOn){ bell(660,0.5,0.05); setTimeout(function(){ bell(990,0.6,0.05); },130); }   // bright rising chime
@@ -2137,20 +2309,39 @@ function playWinCascade(){
    smoothmax union, so corners fillet and a 3-pipe cell becomes a clean T with no disc. Living paint
    glosses travel the pipes; a junction blooms on merge; delivery pulses; the win sweeps the whole
    tree. Passes: shadow, ink, color, living gloss + sweeps (clipped), blooms, shimmer, confetti. */
-// a revealed hint pipe: a soft dashed guide in the emitter's color, drawn UNDER
-// the real pipes so the player's own line paints right over it as they trace it.
+// a revealed hint: a dashed guide in its circle's color, drawn OVER the lines so a wrong line
+// never hides it. The part the player has already traced disappears.
+function sourcesOf(j, out){   // the circles whose color flows into mix j
+  ems.forEach(function(E){ E.legs.forEach(function(L){ if(L.jun===j) out[E.r+","+E.c]=1; }); });
+  junctions.forEach(function(K,k){ if(k!==j && K.jun===j) sourcesOf(k,out); });
+  return out;
+}
+/* "a>b" for every pair of neighbouring cells on a line that carries the color of the circle at `from` */
+function tracedFrom(from){
+  var set={}, key=from[0]+","+from[1];
+  function add(cells){ for(var i=1;i<cells.length;i++){ var a=cells[i-1].join(), b=cells[i].join(); set[a+">"+b]=1; set[b+">"+a]=1; } }
+  ems.forEach(function(E){ if(E.r===from[0] && E.c===from[1]) E.legs.forEach(function(L){ add(L.cells); }); });
+  junctions.forEach(function(J,j){ if(sourcesOf(j,{})[key]) add(J.leg); });
+  return set;
+}
 function drawGhostHints(s){
   ctx.save(); ctx.lineJoin="round"; ctx.lineCap="round";
   function path(pts){ ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]); for(var i=1;i<pts.length;i++) ctx.lineTo(pts[i][0],pts[i][1]); ctx.stroke(); }
   ghostStrokes.forEach(function(G){
-    var pts=G.cells.map(function(c){ return [c[1]*s+s/2, c[0]*s+s/2]; });
-    if(!pts.length) return;
-    ctx.setLineDash([]);                                   // wide soft halo
-    ctx.globalAlpha=0.14; ctx.strokeStyle=G.color; ctx.lineWidth=s*0.40; if(pts.length>1) path(pts);
-    ctx.setLineDash([s*0.16, s*0.14]);                     // dashed core reads as a guide, not a real pipe
-    ctx.globalAlpha=0.62; ctx.lineWidth=s*0.14; if(pts.length>1) path(pts);
-    ctx.setLineDash([]); ctx.globalAlpha=0.7; ctx.fillStyle=G.color;  // dot marks where the pipe begins
-    ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1], s*0.1,0,6.2832); ctx.fill();
+    var pts=G.cells.map(function(c){ return [c[1]*s+s/2, c[0]*s+s/2]; }), done=tracedFrom(G.cells[0]), runs=[], run=null;
+    for(var i=1;i<pts.length;i++){
+      var jump=Math.abs(G.cells[i][0]-G.cells[i-1][0])+Math.abs(G.cells[i][1]-G.cells[i-1][1])!==1;   // through a portal: nothing to draw between
+      if(jump || done[G.cells[i-1].join()+">"+G.cells[i].join()]){ run=null; continue; }
+      if(!run){ run=[pts[i-1]]; runs.push(run); } run.push(pts[i]);
+    }
+    runs.forEach(function(r){
+      ctx.setLineDash([]); ctx.globalAlpha=0.14; ctx.strokeStyle=G.color; ctx.lineWidth=s*0.40; path(r);   // wide soft halo
+      ctx.setLineDash([s*0.14, s*0.16]);                     // dashes read as a guide, not a real line
+      ctx.globalAlpha=0.9; ctx.strokeStyle=INK; ctx.lineWidth=s*0.17; path(r);
+      ctx.globalAlpha=1; ctx.strokeStyle=lighten(G.color,0.35); ctx.lineWidth=s*0.10; path(r);
+    });
+    if(runs.length && runs[0][0]===pts[0]){ ctx.setLineDash([]); ctx.globalAlpha=0.9; ctx.fillStyle=G.color;   // where it begins
+      ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1], s*0.1,0,6.2832); ctx.fill(); }
   });
   ctx.restore();
 }
@@ -2159,7 +2350,6 @@ function renderPaths(){
   var dpr=Math.min(window.devicePixelRatio||1, 2.5), W=board.clientWidth, H=board.clientHeight;
   if(canvas.width!==Math.round(W*dpr)){ canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); }
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
-  if(ghostStrokes.length) drawGhostHints(s);
   var pipeW=s*0.36, pipeInk=pipeW+s*0.115, jP=0, jR=0, JUNC_BUMP=s*0.055;
   var junSet={}; junctions.forEach(function(J){ junSet[J.cell[0]+","+J.cell[1]]=1; });
   function P(cell){ var j=jvec(cell[0],cell[1]); return [ cell[1]*s+s/2 + j[0]*jP, cell[0]*s+s/2 + j[1]*jP ]; }
@@ -2284,6 +2474,7 @@ function renderPaths(){
   sweeps.forEach(function(sw){ var age=(nowMs()-sw.t0)/sw.dur; if(age<0||age>1) return; var pt=ptAtLen(sw.pts,sw.cum,age*sw.total);
     var rg=ctx.createRadialGradient(pt[0],pt[1],0,pt[0],pt[1],pipeW*0.95); rg.addColorStop(0,"rgba(255,255,255,0.9)"); rg.addColorStop(0.55,"rgba(255,255,255,0.45)"); rg.addColorStop(1,"rgba(255,255,255,0)"); ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(pt[0],pt[1],pipeW*0.95,0,6.2832); ctx.fill(); });
   ctx.restore();
+  if(ghostStrokes.length && !solved) drawGhostHints(s);
   // 5 - junction / delivery blooms (expanding ring + flash, on top)
   blooms=blooms.filter(function(b){ return nowMs()-b.t0<b.dur; });
   blooms.forEach(function(b){ var age=(nowMs()-b.t0)/b.dur, pt=P([b.r,b.c]), radius=pipeW*0.45+age*s*0.85;
@@ -2303,11 +2494,23 @@ function renderPaths(){
     ctx.strokeStyle="#e23b45"; ctx.lineWidth=s*0.085;
     ctx.beginPath(); ctx.moveTo(pt[0]-arm,pt[1]-arm); ctx.lineTo(pt[0]+arm,pt[1]+arm); ctx.moveTo(pt[0]+arm,pt[1]-arm); ctx.lineTo(pt[0]-arm,pt[1]+arm); ctx.stroke();
     ctx.restore(); });
-  // 6 - coverage shimmer: all blends delivered but board not full -> unpainted cells breathe
-  if(!solved && tgts.length && tgts.every(function(t){ return t.done; })){
+  // 6 - WHAT'S MISSING (see boardNote): empty cells breathe once every star is lit; a loose end
+  //     gets a pulsing ring. Practice boards ring a loose end any time the finger is up.
+  paintNote();
+  if(!solved && noteNow==="cover"){
     var ps=paintedSet(), pulse=0.5+0.5*Math.sin(animT/330);
-    ctx.save(); ctx.fillStyle="#b7a883";
-    for(var rr=0;rr<N;rr++) for(var cc2=0;cc2<N;cc2++){ if(ps[rr+","+cc2]||wallSet[rr+","+cc2]) continue; ctx.globalAlpha=0.10+0.18*pulse; ctx.beginPath(); ctx.arc(cc2*s+s/2, rr*s+s/2, s*0.12*(0.85+0.35*pulse),0,6.2832); ctx.fill(); }
+    ctx.save(); ctx.fillStyle=theme==="light" ? "#2c2733" : "#efe7d6";
+    for(var rr=0;rr<N;rr++) for(var cc2=0;cc2<N;cc2++){ if(ps[rr+","+cc2]||wallSet[rr+","+cc2]) continue; ctx.globalAlpha=0.22+0.38*pulse; ctx.beginPath(); ctx.arc(cc2*s+s/2, rr*s+s/2, s*0.13*(0.85+0.35*pulse),0,6.2832); ctx.fill(); }
+    ctx.restore();
+  }
+  if(!solved && !drag && (noteNow || mode==="lesson")){
+    var pz=0.5+0.5*Math.sin(animT/260);
+    ctx.save();
+    looseEnds().forEach(function(q){ var qx=q[1]*s+s/2, qy=q[0]*s+s/2;
+      ctx.globalAlpha=1; ctx.fillStyle=theme==="light"?"#fdf8ec":"#2a2438"; ctx.strokeStyle=INK; ctx.lineWidth=s*0.04;
+      ctx.beginPath(); ctx.arc(qx,qy,s*0.10,0,6.2832); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle=theme==="light"?"#2c2733":"#fff"; ctx.globalAlpha=0.35+0.6*pz; ctx.lineWidth=s*0.045;
+      ctx.beginPath(); ctx.arc(qx,qy,s*(0.30+0.07*pz),0,6.2832); ctx.stroke(); });
     ctx.restore();
   }
   // 6b' - ice tiles: frosted squares a line must cross in a straight line (over the pipe)
@@ -2416,6 +2619,12 @@ function renderPaths(){
         roundRect(ctx, cx-ow/2, cy-ow/2, ow, ow, orr); ctx.stroke();
         ctx.globalAlpha=1;
       }
+      if(!ok && (noteNow==="gate" || noteNow==="arrow")){   // the board is full and this one's wrong: an X on its corner
+        var xx=x+gs, xa=s*0.055; ctx.globalAlpha=1; ctx.fillStyle="#fdf8ec"; ctx.strokeStyle=INK; ctx.lineWidth=s*0.03;
+        ctx.beginPath(); ctx.arc(xx,y,s*0.13,0,6.2832); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle="#e23b45"; ctx.lineWidth=s*0.05; ctx.lineCap="round";
+        ctx.beginPath(); ctx.moveTo(xx-xa,y-xa); ctx.lineTo(xx+xa,y+xa); ctx.moveTo(xx+xa,y-xa); ctx.lineTo(xx-xa,y+xa); ctx.stroke();
+      }
       if(G.dir){   // arrow gate: a double chevron » shows the demanded crossing direction
         var v=DIRV[G.dir], ang=Math.atan2(v[0],v[1]);
         ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang); ctx.scale(pop,pop);
@@ -2433,6 +2642,8 @@ function renderPaths(){
       ctx.restore();
     });
   }
+  if(mode==="lesson" && counters.length){ var K0=counters[0]; ctx.save(); ctx.globalAlpha=0.75; ctx.strokeStyle=HEX[K0.col]; ctx.lineWidth=s*0.045; ctx.setLineDash([s*0.12,s*0.1]);
+    roundRect(ctx,(K0.c-1)*s+s*0.06,(K0.r-1)*s+s*0.06,s*3-s*0.12,s*3-s*0.12,s*0.22); ctx.stroke(); ctx.restore(); }
   // 6d - counters: EXACTLY n of the 8 surrounding tiles must wear this color.
   //      Live: dim while under, pops when exact, red ring the moment it's over.
   if(counters.length){
@@ -2490,8 +2701,10 @@ function renderPaths(){
   covEl.textContent=covN+"/"+covT;
   var cf=document.getElementById("covfill"), pct=covT?Math.round(covN/covT*100):0;
   if(cf && cf._p!==pct){ cf._p=pct; cf.style.width=pct+"%"; }
-  var dots=dotL.querySelectorAll(".dot");
-  tgts.forEach(function(T2){ dots.forEach(function(d){ if(+d.dataset.dr===T2.r && +d.dataset.dc===T2.c) d.classList.toggle("donept", T2.done); }); });
+  var nowA=nowMs();
+  tgts.forEach(function(T2){ var d=dotAt(T2.r,T2.c); if(!d) return;
+    d.classList.toggle("donept", T2.done);
+    d.classList.toggle("asking", !T2.done && NEEDS[T2.col].length>1 && !T2.prism && ((T2.askUntil||0)>nowA || noteNow==="star")); });
 }
 window.addEventListener("resize", function(){ renderDots(); renderPaths(); });
 /* continuous render loop drives the living-paint gloss, blooms, sweeps, shimmer and confetti.
@@ -2506,7 +2719,7 @@ function boardHidden(){
 var levelActiveMs=0, lastFrameMs=0;   // time actually spent on the board (menus, overlays, app-away excluded)
 function frame(){ animT=nowMs()-animStart;
   var fnow=nowMs(), fd=fnow-lastFrameMs; lastFrameMs=fnow;
-  if(!boardHidden()){ renderPaths(); if(!solved && !demoing && fd>0 && fd<1000) levelActiveMs+=fd; }
+  if(!boardHidden()){ renderPaths(); if(!solved && fd>0 && fd<1000) levelActiveMs+=fd; }
   if(shakeAmp>0){ var st=nowMs()-shakeT0, e=st/shakeDur;
     if(e>=1){ shakeAmp=0; board.style.transform=""; }
     else { var k=(1-e)*(1-e), dx=Math.sin(st*0.061)*shakeAmp*k, dy=Math.cos(st*0.049)*shakeAmp*k; board.style.transform="translate("+dx.toFixed(2)+"px,"+dy.toFixed(2)+"px)"; }
@@ -2514,86 +2727,6 @@ function frame(){ animT=nowMs()-animStart;
   requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 
-/* ---------- mechanic tutorials: a pop-up card the first time a mechanic
-   appears, with the ghost hand teaching it on that pack's first board.
-   Rewatchable from the pack's page in the picker; seen-flags persist. ---------- */
-var MECHS={
-  gates:{ name:"Gates", blurb:"A gate only lets its own color through - the line passing it must be that color.",
-    caps:["See the colored gate?…","…only a line of ITS color may pass through it.","Plan your mix so the right color reaches each gate."] },
-  brown:{ name:"Brown", blurb:"Combine all 3 primary colors (a secondary + a primary) to create brown.",
-    caps:["Mix two primaries into a secondary…","…then run the THIRD primary into it: brown!","Brown squares want the full triple mix."] },
-  arrows:{ name:"Arrows", blurb:"Arrows only pass their color - ridden straight through, the way they point.",
-    caps:["This gate points a direction…","…ride it STRAIGHT through, the way it points.","Wrong color or wrong way won't do."] },
-  ice:{ name:"Ice", blurb:"Frozen cells can't hold a turn - lines pass straight through.",
-    caps:["Ice is slippery…","…lines cross it in a straight line only.","Plan your turns before the freeze!"] },
-  portals:{ name:"Portals", blurb:"A line entering one spiral pops out of its twin.",
-    caps:["Dive into a spiral…","…and pop out of its twin across the board!","The line carries on from there."] },
-  bridges:{ name:"Overpass", blurb:"Two lines can share a bridge cell - one crosses straight over the other.",
-    caps:["A bridge lets lines CROSS…","…straight over, straight under. No mixing.","Two lines, one cell - only on bridges."] },
-  prisms:{ name:"Prisms", blurb:"Feed a prism its blend and it splits back into the two primaries.",
-    caps:["Feed the prism its secondary color…","…it splits into the two primaries!","Route BOTH rays home to finish."] },
-  tally:{ name:"Numbers", blurb:"A numbered tile counts its color in the 3×3 around it, itself included - match it exactly.",
-    caps:["This tile counts its color around itself…","…the 3×3 block, tile included: EXACTLY that many.","A zero means: keep that color away!"] }
-};
-function levelMechs(L){
-  var m=[];
-  if((L.gates||[]).some(function(g){ return !g[3]; })) m.push("gates");   // plain color gates (campaign from level 11)
-  if((L.ci||[]).some(function(t){ return t[0]==="N"; })) m.push("brown");
-  if((L.gates||[]).some(function(g){ return g[3]; })) m.push("arrows");
-  if(L.ice && L.ice.length) m.push("ice");
-  if(L.portals && L.portals.length) m.push("portals");
-  if(L.bridges && L.bridges.length) m.push("bridges");
-  if(L.prisms && L.prisms.length) m.push("prisms");
-  if(L.counts && L.counts.length) m.push("tally");
-  return m;
-}
-function mechSeen(){ try{ return lsJSON("hm_flow2_mech"); }catch(_e){ return {}; } }
-function markMechSeen(k){ var o=mechSeen(); o[k]=1; localStorage.setItem("hm_flow2_mech", JSON.stringify(o)); }
-var mechQueue=[], mechCur=null, mechRewatch=false, ovMech=null;
-function showMechCard(k, rewatch){
-  mechCur=k; mechRewatch=!!rewatch; var M=MECHS[k];
-  document.getElementById("mechIcon").innerHTML=packIcon(k,40);
-  var nm=T(M.name);
-  document.getElementById("mechTitle").textContent=rewatch ? nm : Tf("New mechanic: {0}", nm);
-  document.getElementById("mechBlurb").textContent=T(M.blurb);
-  ovMech.classList.add("show");
-}
-function showNextMech(){ if(mechQueue.length) showMechCard(mechQueue.shift(), false); }
-function maybeMechIntro(L){
-  if(demoing) return;
-  var seen=mechSeen();
-  var fresh=levelMechs(L).filter(function(k){ return !seen[k]; });
-  if(fresh.length){ mechQueue=fresh; showNextMech(); }
-}
-function watchMech(k, rewatch){
-  var M=MECHS[k], pi=-1;
-  for(var i=0;i<PACKS.length;i++) if(PACKS[i].id===k) pi=i;
-  var dl = pi>=0 && PACKS[pi].levels[0];
-  if(k==="gates"){   // not a pack: demo the first campaign level that has a plain gate
-    dl=null; for(var gi=0;gi<LEVELS.length && !dl;gi++){ var GL=LEVELS[gi]; if((GL.gates||[]).some(function(g){ return !g[3]; }) && (GL.sol||GL.demo)) dl=GL; }
-    if(dl && !dl.demo) dl=Object.assign({}, dl, {demo:dl.sol});
-  }
-  if(!dl || !dl.demo){ showNextMech(); return; }
-  // where to hand the board back after "now you try":
-  //  - a rewatch launched from the picker: that mechanic's OWN pack, level 1
-  //    (there's no in-pack position to return to - otherwise it falls through to
-  //     campaign level 1, which is the teleport bug)
-  //  - an in-game intro (incl. Medley, which introduces a mechanic from another
-  //    pack): exactly the level the player was on
-  var back = (rewatch && pi>=0) ? {p:pi,k:0}
-    : mode==="pack" ? {p:curPack,k:packIdx} : mode==="daily" ? {d:dailyOff} : {l:li};
-  demoReturn=function(){
-    if(back.p!=null) loadPackLevel(back.p, back.k);
-    else if(back.d!=null) loadDaily(back.d);
-    else loadLevel(back.l);
-    showNextMech();   // Medley intros can queue two mechanics
-  };
-  isTut=false; mode="campaign"; lvNameEl.textContent=T(M.name);
-  applyLevel(dl);
-  var caps=M.caps.map(function(c){ return T(c); });
-  demoReplay=function(){ applyLevel(dl); playDemoOn(dl.demo, caps); };
-  playDemoOn(dl.demo, caps);
-}
 /* ---------- inline SVG icons (no emoji): stroke follows text color ---------- */
 function icn(name,sz,extra){
   var W=' width="'+(sz||18)+'" height="'+(sz||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-0.16em"';
@@ -2768,7 +2901,7 @@ function renderPicker(){
     document.getElementById("pickTitle").innerHTML=packIcon(pk2.id,22)+" "+T(pk2.name)+" · "+ndp2+"/"+pk2.levels.length;
     setPickTop(true);
     var ph2='';
-    if(MECHS[pk2.id] && pk2.levels[0] && pk2.levels[0].demo)
+    if(LESSONS[pk2.id])
       ph2+='<button class="mk mechhow" data-mech="'+pk2.id+'">'+icn("play",15)+' '+Tf("How {0} works", T(pk2.name))+'</button>';
     ph2+='<div class="pkgrid">';
     for(var k=0;k<pk2.levels.length;k++){
@@ -2789,7 +2922,7 @@ function renderPicker(){
 document.getElementById("packsArea").addEventListener("click", function(e){
   if(e.target.closest(".pickback")){ pickView=null; renderPicker(); return; }
   var hw=e.target.closest(".mechhow");
-  if(hw){ ensureAudio(); hideMenu(); ovPick.classList.remove("show"); showMechCard(hw.dataset.mech, true); return; }
+  if(hw){ ensureAudio(); ovPick.classList.remove("show"); var hp=-1; PACKS.forEach(function(p,i){ if(p.id===hw.dataset.mech) hp=i; }); practice([hw.dataset.mech], function(){ loadPackLevel(hp,0); }); return; }
   var card=e.target.closest(".pickcard");
   if(card){ ensureAudio(); pickView={pk:+card.dataset.pack}; renderPicker(); return; }
   var b=e.target.closest(".pkbtn"); if(!b || b.dataset.p==null) return;
@@ -2807,8 +2940,8 @@ document.getElementById("pickTop").addEventListener("click", function(e){
 });
 document.getElementById("btnPickClose").addEventListener("click", function(){ ovPick.classList.remove("show"); });
 /* ---------- main menu: home screen at boot, the home button brings it back ---------- */
-var ovMenu=document.getElementById("ovMenu"), firstRun=false;
-function showMenu(){ hideToast(); if(winTid){ clearTimeout(winTid); winTid=0; } if(demoing) stopDemo(); if(ovDemoEnd) ovDemoEnd.classList.remove("show");
+var ovMenu=document.getElementById("ovMenu");
+function showMenu(){ hideToast(); if(winTid){ clearTimeout(winTid); winTid=0; } if(lesson) hideGhost();
   ovPick.classList.remove("show"); ovMenu.classList.add("show"); document.body.classList.add("menuopen"); updateProEntry(); refreshDailyButtons(); }
 function hideMenu(){ ovMenu.classList.remove("show"); document.body.classList.remove("menuopen"); }
 document.body.classList.add("menuopen");   // the menu is up when the page opens
@@ -2819,8 +2952,7 @@ var ICONBTN={
   btnPick:["list","levels"], btnSet:["gear",""], btnPrev:["arrowL",""], btnNext:["arrowR",""],
   btnMenuPlay:["play","Play"], btnMenuLevels:["list","Levels"],
   btnMenuSet:["gear",""], btnMenuPro:["spark","Go Pro"], btnMenuKofi:["coffee","Support Huemeld"],
-  btnContinue:["play","Continue"], btnMechWatch:["play","Watch how it works"],
-  btnDemo:["play","Show me"], btnDemoAgain:["reset","Watch again"],   // btnUpBuy/btnFull labels carry the localized price - set by refreshProLabels()
+  btnContinue:["play","Continue"],   // btnUpBuy/btnFull labels carry the localized price - set by refreshProLabels()
   btnUndo:["undo","Undo"], btnReset:["reset","Reset"], btnHint:["bulb","Hint"]
 };
 function applyIconButtons(){
@@ -2833,7 +2965,6 @@ function applyLang(){
   document.querySelectorAll("[data-th]").forEach(function(el){ el.innerHTML=T(el.getAttribute("data-th")); });
   applyIconButtons();
   if(winPaint) winPaint();
-  var sk=document.getElementById("demoskip"); if(sk) sk.innerHTML=T("Skip tutorial")+" "+icn("arrowR",13);
   var lb=document.getElementById("btnMenuLang"); if(lb){ lb.innerHTML=icn("globe",17)+(LANG==="tr"?"Türkçe":"English"); lb.setAttribute("aria-label", T("Language")); }
   var sc=document.getElementById("btnSetClose"); if(sc){ sc.innerHTML=icn("x",18); sc.setAttribute("aria-label", T("Close")); }
   [["btnSet","Settings"],["btnMenuSet","Settings"],["btnHelp","How to play"],["btnReset","Reset"]].forEach(function(a){ var el=document.getElementById(a[0]); if(el){ el.setAttribute("aria-label", T(a[1])); el.title=T(a[1]); } });
@@ -2844,15 +2975,9 @@ function applyLang(){
   document.documentElement.lang = LANG;
 }
 document.getElementById("btnHome").addEventListener("click", function(){ ensureAudio(); showMenu(); });
-document.getElementById("btnMenuPlay").addEventListener("click", function(){
-  var willDemo = firstRun && LEVELS[0] && LEVELS[0].demo && li===0;
-  if(willDemo) demoSoon=true;   // hold the music so it never starts under the boot tutorial
-  ensureAudio(); hideMenu();
-  // very first play: show the game with the ghost hand instead of telling it
-  if(firstRun){ firstRun=false;
-    if(willDemo) setTimeout(playDemo, 400);
-    else document.getElementById("ovHelp").classList.add("show");
-  } });
+document.getElementById("btnMenuPlay").addEventListener("click", function(){ ensureAudio(); hideMenu();
+  if(lesson) showLesson(); else if(!solved) maybeLessons();   // new here: the practice boards come first
+});
 /* opening TODAY's daily: first offer to keep a streak that broke yesterday (once per missed day) */
 function playToday(go){
   var r=streakRepair();
@@ -2997,14 +3122,6 @@ document.getElementById("btnUpClose").addEventListener("click", function(){ ovUp
   if(bk){ bk(); return; }
   // "Not now" on the offer that the solved board's "Unlock next level" opened: on to that pack's level list
   if(tgt && mode==="pack" && solved && !boardHidden()){ pickView={pk:curPack}; renderPicker(); ovPick.classList.add("show"); } });
-ovMech=document.getElementById("ovMech");
-document.getElementById("btnMechOk").addEventListener("click", function(){ ensureAudio();
-  if(mechCur) markMechSeen(mechCur); mechCur=null;
-  ovMech.classList.remove("show"); showNextMech(); });
-document.getElementById("btnMechWatch").addEventListener("click", function(){ ensureAudio();
-  var k=mechCur, rw=mechRewatch; if(k) markMechSeen(k); mechCur=null;
-  ovMech.classList.remove("show");
-  if(k) watchMech(k, rw); });
 document.getElementById("btnUpBuy").addEventListener("click", function(){
   var nb=nativeBridge();
   if(!nb || !nb.buyFull){ toast(T("Available in the app")); return; }
@@ -3024,7 +3141,7 @@ document.getElementById("pkgrid").addEventListener("click", function(e){
 });
 document.getElementById("btnPrev").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li-1); else if(mode==="pack") loadPackLevel(curPack, packIdx-1); });
 document.getElementById("btnNext").addEventListener("click", function(){ ensureAudio(); if(mode==="campaign") loadLevel(li+1); else if(mode==="pack") loadPackLevel(curPack, packIdx+1); });
-document.getElementById("btnReset").addEventListener("click", function(){ ensureAudio(); var stuck=undoStack.length>0 && !solved && !demoing; if(mode==="daily") loadDaily(dailyOff); else if(mode==="pack") loadPackLevel(curPack, packIdx); else loadLevel(li); if(stuck) showEraseTip(null); });
+document.getElementById("btnReset").addEventListener("click", function(){ ensureAudio(); var stuck=undoStack.length>0 && !solved; if(!solved) clearBoard(); else if(mode==="daily") loadDaily(dailyOff); else if(mode==="pack") loadPackLevel(curPack, packIdx); else loadLevel(li); if(stuck) showEraseTip(null); });
 /* where Next goes on a solved board */
 function winNext(){
   var list=function(v){ pickView=v; renderPicker(); ovPick.classList.add("show"); };
@@ -3038,7 +3155,7 @@ function winNext(){
 }
 document.getElementById("btnWinNext").addEventListener("click", function(){ ensureAudio(); winNext(); });
 
-document.getElementById("btnUndo").addEventListener("click", function(){ ensureAudio(); if(demoing || drag) return; if(undoStack.length){ restoreState(undoStack.pop()); checkWin(true);
+document.getElementById("btnUndo").addEventListener("click", function(){ ensureAudio(); if(drag) return; if(undoStack.length){ restoreState(undoStack.pop()); checkWin();
   var t=Date.now(); undoTimes=undoTimes.filter(function(x){ return t-x<6000; }); undoTimes.push(t);
   if(undoTimes.length>=3 && !solved) showEraseTip(null); } });
 
@@ -3080,14 +3197,15 @@ function askForReview(){
    instead of to Huemeld Pro). */
 
 /* ---------- rewarded-ad hints: watch a video, reveal a ghost of one pipe ----------
-   Solution strokes ship as L.sol (or L.demo on tutorial/pack-1 boards). Longest
-   pipe first - the most informative. Premium/no-ads players and the plain web
-   build get hints for free; free-tier native players watch a rewarded video. */
+   Solution strokes ship as L.sol (L.demo on pack level 1), in an order that can be drawn
+   one after the other; hints come in that order, skipping what's already on the board.
+   Premium/no-ads players and the plain web build get hints for free; free-tier native
+   players watch a rewarded video. */
 function levelSol(){ return curLevelObj && (curLevelObj.sol || curLevelObj.demo) || null; }
 function ensureHintOrder(){
   if(hintOrder) return;
   var sol=levelSol();
-  hintOrder = sol ? sol.slice().sort(function(a,b){ return b.length-a.length; }) : [];
+  hintOrder = sol ? sol.slice() : [];
 }
 function ghostColorFor(cells){
   var h=cells[0], sq=(curLevelObj&&curLevelObj.sq)||[];
@@ -3096,12 +3214,14 @@ function ghostColorFor(cells){
 }
 function grantHint(){
   ensureHintOrder();
-  if(hintN>=hintOrder.length){ toast(T("Every pipe is already showing")); return; }
+  if(hintN>=hintOrder.length) return;   // everything is already showing
+  for(var k=hintN;k<hintOrder.length;k++) if(!strokeDrawn(hintOrder[k])){ hintOrder.splice(hintN,0,hintOrder.splice(k,1)[0]); break; }   // the next one not on the board yet
   var st=hintOrder[hintN++];
   ghostStrokes.push({cells:st, color:ghostColorFor(st)});
   renderPaths(); updateHintUI();
-  toast(hintN>=hintOrder.length ? T("Last pipe revealed - trace the dotted line") : T("A pipe revealed - trace the dotted line"));
+  toast(T("Trace the dotted line"));
 }
+function strokeDrawn(st){ var t=tracedFrom(st[0]); for(var i=1;i<st.length;i++) if(!t[st[i-1].join()+">"+st[i].join()]) return false; return true; }
 function updateHintUI(){
   var b=document.getElementById("btnHint"); if(!b) return;
   ensureHintOrder();
@@ -3110,10 +3230,9 @@ function updateHintUI(){
 }
 document.getElementById("btnHint").addEventListener("click", function(){
   ensureAudio();
-  if(demoing || solved) return;
+  if(solved) return;
   ensureHintOrder();
-  if(!hintOrder.length){ toast(T("No hint for this puzzle")); return; }
-  if(hintN>=hintOrder.length){ toast(T("Every pipe is already showing")); return; }
+  if(hintN>=hintOrder.length) return;   // (the button is off then)
   var nb=nativeBridge();
   if(entNoAds() || !nb || !nb.rewarded){ grantHint(); return; }   // paid players + web: free hints
   if(hintAsk()) openHintCard();   // free app players: ASK first - never a surprise video
@@ -3165,7 +3284,7 @@ document.getElementById("btnHintPro").addEventListener("click", function(){
     if(window.__applyEnt) window.__applyEnt({full:1});
     ovHint.classList.remove("show"); updateProEntry();
     toast(T("✦ Huemeld Pro unlocked - thank you!"));
-    if(!solved && !demoing) setTimeout(grantHint, 1600);   // the promised hint, right after the thank-you
+    if(!solved) setTimeout(grantHint, 1600);   // the promised hint, right after the thank-you
   });
 });
 document.getElementById("btnHintClose").addEventListener("click", closeHintCard);
@@ -3243,7 +3362,7 @@ document.getElementById("tglTheme").addEventListener("click", function(){ theme 
     if(!on) return;
     setMusicVolume(v);
     // nudge the track audible while dragging even if it hadn't started yet
-    if(!demoing){ ensureAudio(); startMusic(); } });
+    ensureAudio(); startMusic(); });
 })();
 document.getElementById("tglHintAsk").addEventListener("click", function(){ localStorage.setItem("hm_flow2_hintask", hintAsk()?"0":"1"); syncToggles(); });
 document.getElementById("tglCB").addEventListener("click", function(){ cbOn=!cbOn; localStorage.setItem("hm_flow2_cb",cbOn?"1":"0"); syncToggles(); renderDots(); });
@@ -3257,37 +3376,12 @@ var ovHelp=document.getElementById("ovHelp");
 document.getElementById("btnHelp").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.add("show"); });
 document.getElementById("btnHelpClose").addEventListener("click", function(){ ovHelp.classList.remove("show"); });
 
-// BEFORE the first loadLevel (which may resume a gate level and pop the card).
-// one-time migration: players from before gates got their own intro already know them,
-// so don't surprise them with the card. Runs once per profile (a new player who later
-// reaches level 11 still gets it).
-if(!localStorage.getItem("hm_flow2_gatesmig")){
-  localStorage.setItem("hm_flow2_gatesmig","1");
-  var prog=lsJSON("hm_flow2_done"), pprog=lsJSON("hm_flow2_packdone");
-  if(Object.keys(prog).length || Object.keys(pprog).length || localStorage.getItem("hm_flow2_daily")) markMechSeen("gates");
-}
-// every boot: anyone who has already SOLVED a campaign level with a plain gate knows gates.
-// (The one-time check above can run on an empty profile - e.g. a reinstall whose iCloud
-// save is restored a moment later - and the resumed gate level would then pop the card.)
-if(!mechSeen().gates){
-  var gDone=lsJSON("hm_flow2_done");
-  if(Object.keys(gDone).some(function(i){ var GL=LEVELS[+i]; return GL && (GL.gates||[]).some(function(g){ return !g[3]; }); })) markMechSeen("gates");
-}
-
 applyTheme();
 if(!chapterUnlocked(chapterOf(li))) li=0;   // saved position outlived its unlock (cleared progress) - restart safely
 loadLevel(li);
 applyLang();   // paint icons + translate the whole UI into the saved language
-demoskipEl.addEventListener("click", function(){ ensureAudio(); demoProceed(); });
-var ovDemoEnd=document.getElementById("ovDemoEnd");
-document.getElementById("btnDemoGo").addEventListener("click", function(){ ensureAudio(); demoProceed(); });
-document.getElementById("btnDemoAgain").addEventListener("click", function(){ ensureAudio(); ovDemoEnd.classList.remove("show"); if(demoReplay) demoReplay(); });
-document.getElementById("btnDemo").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.remove("show"); playDemo(); });
-if(!(LEVELS[0] && LEVELS[0].demo)) document.getElementById("btnDemo").style.display="none";
-if(!localStorage.getItem("hm_flow2_seen")){
-  localStorage.setItem("hm_flow2_seen","1");
-  firstRun=true;   // the ghost-hand demo runs when they tap Play on the menu
-}
+document.getElementById("btnSkip").addEventListener("click", function(){ ensureAudio(); skipLessons(); });
+document.getElementById("btnDemo").addEventListener("click", function(){ ensureAudio(); ovHelp.classList.remove("show"); practice(CORE.slice()); });
 /* PWA: installable + offline. Registered from a subpath so scope stays under /huemeld/. */
 if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
 
@@ -3299,7 +3393,10 @@ window.__flow={
     voiceInto:function(ctx,out,f,d,o){ var a=actx,m=master,t=voiceTap; actx=ctx; master=out; voiceTap=null;
       try{ voice(f,d,o); } finally{ actx=a; master=m; voiceTap=t; } } },
   level:function(){ return curLevelObj; },
-  tut:loadTutorial,
+  // practice boards: what's up now, play some by id, and which groups count as known
+  lesson:function(){ return lesson ? {id:lesson.q[lesson.i], i:lesson.i, q:lesson.q.slice(), cap:lvNameEl.textContent} : null; },
+  lessons:function(){ return LESSONS; }, practice:practice, knows:knows, lessonsFor:lessonsFor,
+  note:function(){ return noteNow; }, waits:function(){ return waits; }, maxLines:function(){ return ems.map(function(E){ return E.max; }); },
   count:LEVELS.length,
   state:function(){ return { li:li, n:N, solved:solved, coverage:coverage(), target:paintTarget(), walls:walls.length,
     tgts:tgts.map(function(t){ return {col:t.col, r:t.r, c:t.c, done:t.done}; }),
@@ -3324,10 +3421,10 @@ window.__flow={
   entFull:function(v){ if(v!=null) localStorage.setItem("hm_flow2_ent_full", v?"1":"0"); return entFull(); },
   entNoAds:function(v){ if(v!=null) localStorage.setItem("hm_flow2_ent_noads", v?"1":"0"); return entNoAds(); },
   packFree:PACK_FREE,
-  undo:function(){ if(undoStack.length) restoreState(undoStack.pop()); },
+  undo:function(){ if(undoStack.length) restoreState(undoStack.pop()); }, snap:snapState,
   undoDepth:function(){ return undoStack.length; },
   data:function(){ return { campaign:LEVELS, daily:DAILY, calendar:CAL }; },
-  applyObj:function(L){ isTut=false; mode="campaign"; lvNameEl.textContent="Test"; applyLevel(L); }
+  applyObj:function(L){ mode="campaign"; lvNameEl.textContent="Test"; applyLevel(L); }
 };
 })();
 </script>
