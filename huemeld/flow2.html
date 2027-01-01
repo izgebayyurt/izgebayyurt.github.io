@@ -277,6 +277,11 @@ body.menuopen .helpfab{ z-index:31; height:44px; }
 #ovHelp .helpbtns .mk{ flex:1 1 0; min-width:0; height:50px; margin:0; padding:0 8px; font-size:14.5px; line-height:1.15; }
 .rules p{ margin:12px 0; font-size:15.5px; line-height:1.4; }
 .rules b{ color:var(--ink); }
+/* the steps of a turn, numbered; the color chart lines up with the text */
+.rules{ counter-reset:st; }
+.rules .step{ position:relative; padding-left:32px; }
+.rules .step::before{ counter-increment:st; content:counter(st); position:absolute; left:0; top:0; width:22px; height:22px; border-radius:50%; background:#ffd15c; color:#2c2733; font-family:var(--font-d); font-weight:700; font-size:13px; line-height:22px; text-align:center; }
+.rules .coachmix{ padding-left:32px; }
 .coachmix .mx{ display:flex; align-items:center; gap:3px; font-family:var(--font-d); font-weight:700; font-size:15px; color:var(--ink-soft); }
 .coachmix .sw{ width:17px; height:17px; border:2px solid var(--line); box-shadow:1px 1.5px 0 var(--shadow); }
 .coachmix .sw.sq{ border-radius:30%; } .coachmix .sw.ci{ border-radius:50%; }
@@ -478,11 +483,11 @@ body.won #btnReset{ width:52px; padding:0; }
       <div class="panel">
         <h2 data-t="How to play">How to play</h2>
         <div class="rules" id="helpRules">
-          <p data-th="<b>Drag</b> from a circle to a star ✦."><b>Drag</b> from a circle to a star ✦.</p>
-          <p data-th="Lines that <b>meet</b> mix their colors.">Lines that <b>meet</b> mix their colors.</p>
+          <p class="step" data-th="<b>Drag</b> a line from a circle."><b>Drag</b> a line from a circle.</p>
+          <p class="step" data-th="Drag a line from another circle <b>into it</b>. The colors mix.">Drag a line from another circle <b>into it</b>. The colors mix.</p>
           <div class="coachmix" id="helpMix"></div>
-          <p data-th="Each star needs a line of <b>its own color</b>.">Each star needs a line of <b>its own color</b>.</p>
-          <p data-th="Light every star and cover the whole board to <b>win</b>.">Light every star and cover the whole board to <b>win</b>.</p>
+          <p class="step" data-th="Drag the mixed line into the <b>star</b> ✦ of that color.">Drag the mixed line into the <b>star</b> ✦ of that color.</p>
+          <p class="step" data-th="Light every star and cover the whole board to <b>win</b>.">Light every star and cover the whole board to <b>win</b>.</p>
           <p data-th="<b>Double-tap</b> a circle to erase its line."><b>Double-tap</b> a circle to erase its line.</p>
         </div>
         <div class="helpbtns">
@@ -567,9 +572,9 @@ var TR = {
   "Every chapter unlocked instantly":"Tüm bölümler anında açılır", /* 42 */
   "Not now":"Şimdi değil",                                          /* 45 */
   // - how-to-play card (bold kept) -
-  "<b>Drag</b> from a circle to a star ✦.":"Daireden yıldıza ✦ bir çizgi <b>çek</b>.",
-  "Lines that <b>meet</b> mix their colors.":"<b>Buluşan</b> çizgilerin renkleri karışır.",
-  "Each star needs a line of <b>its own color</b>.":"Çizginin rengi yıldızınkiyle <b>aynı olmalı</b>.",
+  "<b>Drag</b> a line from a circle.":"Bir daireden çizgi <b>çek</b>.",
+  "Drag a line from another circle <b>into it</b>. The colors mix.":"Başka bir daireden çizgi çekip onunla <b>birleştir</b>. Renkler karışır.",
+  "Drag the mixed line into the <b>star</b> ✦ of that color.":"Karışan çizgiyi aynı renkteki <b>yıldıza</b>&nbsp;✦ götür.",
   "Light every star and cover the whole board to <b>win</b>.":"<b>Kazanmak</b> için bütün yıldızları aydınlat ve tüm tahtayı kapla.",
   "<b>Double-tap</b> a circle to erase its line.":"Bir çizgiyi silmek için dairesine <b>çift dokun</b>.",
   // - toasts -
