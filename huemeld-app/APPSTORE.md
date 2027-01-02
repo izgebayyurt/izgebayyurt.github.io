@@ -84,7 +84,7 @@ Monetization → In-App Purchases → **+** → **Non-Consumable**:
 
 (Don't create `huemeld_no_ads` — Remove Ads is retired.)
 
-- [ ] It needs a **review screenshot**: use `store-assets/screen-03-packs.jpg` (a Medley board showing the pack mechanics) — any real in-app image ≥640px is accepted.
+- [ ] It needs a **review screenshot**: use `store-assets/screen-10-premium.jpg` (the Huemeld Pro card) — any real in-app image ≥640px is accepted.
 - [ ] Optional but nice: upload `iap-everything-1024.png` as the **promotional image** (App Store Promotion section) so it can be featured on your product page.
 - [ ] Monetization → App-Specific Shared Secret → generate → paste into RevenueCat (step 3 last box).
 - [ ] The IAP must be attached to the version in step 10 ("In-App Purchases" section on the version page) the first time it ships.
@@ -93,7 +93,7 @@ Monetization → In-App Purchases → **+** → **Non-Consumable**:
 
 The Xcode project is **already generated and configured** in `huemeld-app/ios/`
 (Info.plist has the ATT string, the real `GADApplicationIdentifier`,
-`ITSAppUsesNonExemptEncryption = NO` and SKAdNetworkItems; the app icon and dark wordmark splash are in the asset
+`ITSAppUsesNonExemptEncryption = NO` and SKAdNetworkItems; the app icon and wordmark launch screens (light and dark) are in the asset
 catalog; iPhone is locked to portrait). On your Mac:
 
 ```bash
@@ -149,7 +149,7 @@ Notes:
   - [ ] **Music & focus**: pull down Control Center / Notification Center, open the app switcher, or go home → the music stops; come back → it fades back in. The Music volume slider changes the level.
   - [ ] **Haptics**: a light tick as you draw across cells, a firmer thump when two colors mix, a success buzz on win. (Wired via `@capacitor/haptics`; `npm install` + `npx cap sync ios` pulls the pod.)
   - [ ] **Color discovery**: the FIRST time you ever mix each secondary/brown, the color names itself with a pop ("Purple!" / "Mor!") and a bright chime. Only once per color (persisted).
-  - [ ] Settings shows **✦ Huemeld Pro · $2.99** (the store's localized price), **Restore Purchases** and **Privacy choices** (no "Remove Ads" — it's retired; all hidden on web, bridge-gated).
+  - [ ] Settings shows **★ Huemeld Pro · $2.99** (the store's localized price), **Restore Purchases** and **Privacy choices** (no "Remove Ads" — it's retired; all hidden on web, bridge-gated).
   - [ ] Past the 5-level teaser in a pack (or on a past day in **Daily Calendar**), tapping a locked puzzle → **"Watch for 8 keys"** (rewarded test video) → that puzzle opens and 7 keys are left; the next locked puzzle you tap opens for a key straight away. **Huemeld Pro** unlocks everything with no video.
   - [ ] Sandbox-buy Huemeld Pro (ASC → Users & Access → Sandbox Testers for a test Apple ID) → all packs, Medley, every past daily and locked chapters open instantly; the menu's **Go Pro** button disappears.
   - [ ] **Review prompt** (`@capacitor-community/in-app-review`, Apple's own rating sheet): it asks once total solves reach 15 (then 60, 150, every 200 more), ~2.5 s after a level is solved **without a hint**, at most once per 60 days and never within a minute of a video. Apple decides whether the sheet really shows: it **always** shows in a debug build run from Xcode, **never** in TestFlight, and at most 3 times a year in the store build. Quick check from Xcode: Safari → Develop → the app → console `localStorage.setItem("hm_flow2_solves","14")`, reload, solve a level without a hint → the sheet appears over the solved board.
@@ -160,6 +160,7 @@ Notes:
   - [ ] Drag from a circle that already has its line → the line is redrawn; **Undo** brings the old one back. Same after **Reset**.
   - [ ] Play a few levels, background the app (saves push to iCloud), delete it, reinstall from TestFlight → progress is back after first launch (same iCloud account).
   - [ ] Same, on a second device that has never had the app → progress shows up within a minute or two, and the first device still has all of it.
+  - [ ] New look: the app icon isn't cut off, the launch screen shows the Huemeld wordmark (light and dark phone), and the clock and battery stay readable in both themes (Settings → **Dark theme**). A new install starts light; an update keeps the theme it had.
   - [ ] Free player: Hint → **Watch video** → **Not now** before it starts → no video plays, and the card closes.
 - [x] Release flags are already set: `USE_TEST_ADS = false` in `native.js`, `UNLOCK_ALL = false` in `huemeld/flow2.html`. The TestFlight build **is** the build you submit (just keep testing on a registered test device).
 
@@ -230,15 +231,17 @@ credit is shown in-app under **Settings**. Full credits (3 looping tracks by llo
 **Privacy Policy URL**: `https://izgebayyurt.github.io/huemeld/privacy.html`
 
 **Screenshots** — upload from `store-assets/` in this order (**1284×2778**, the 6.5"/6.7" size ASC accepts; other accepted sizes for that slot are 1242×2688, and the landscape variants; Apple auto-scales for smaller iPhones; JPEG because ASC rejects PNGs with an alpha channel; up to 10 allowed):
-1. `screen-01-hero.jpg` — Mix colors and drag the lines to their matching square!
+1. `screen-01-hero.jpg` — Mix colors and drag the lines to their matching star!
 2. `screen-02-levels.jpg` — 250+ levels with different board sizes
 3. `screen-03-packs.jpg` — Try custom packs with 8+ unique mechanics: bridges, portals, prisms and more!
 4. `screen-04-portals.jpg` — Warp through portals
 5. `screen-05-bridges.jpg` — Cross over bridges
-6. `screen-06-prisms.jpg` — Split light with prisms
+6. `screen-06-prisms.jpg` — Split mixed colors with prisms
 7. `screen-07-numbers.jpg` — Crack the number clues
 8. `screen-08-daily.jpg` — A new puzzle every day!
 9. `screen-10-premium.jpg` — No ads. Every pack. One purchase. (the $2.99 Huemeld Pro value screen — regenerated from the current upsell)
+
+All of these, the iPad and Android sets, the Play banner, the app icon and the launch screens are drawn by one script from the live game: `node huemeld/tools/brand.mjs store` (or `icons`, `splash`). Run it again after any change to the look.
 
 **Don't upload `screen-09-noads.jpg`** — it sells "Remove Ads", which the app no longer offers (App Review rejects screenshots of features/purchases that aren't in the app, guideline 2.3).
 
