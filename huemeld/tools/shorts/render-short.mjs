@@ -78,7 +78,7 @@ function pageKit() {
     #shHook b { display:block; font-size:28px; min-height:64px; display:flex; align-items:flex-end; justify-content:center; line-height:1.12; font-weight:700; text-shadow:0 3px 0 var(--shadow); }
     #shHook i { display:inline-block; margin-top:10px; font-style:normal; font-size:15.5px; font-weight:700; opacity:.9;
       font-family:var(--font-u); padding:5px 12px; border-radius:99px; background:var(--card); border:2px solid var(--line); }
-    #shHook i.cd { background:#ffd15c; color:#2c2733; opacity:1; font-size:17px; }
+    #shHook i.cd { background:var(--Y); color:#2c2733; opacity:1; font-size:17px; }
     #shHook .c { -webkit-text-stroke:.17em var(--line); paint-order:stroke fill; }
     :root[data-theme="light"] #shHook .c { -webkit-text-stroke-width:.1em; }
     #shHook i.no { background:#ef4a5a; color:#fff; opacity:1; font-size:16px; }
@@ -97,7 +97,7 @@ function pageKit() {
     #shEnd .lead { font-size:24px; font-weight:700; margin-bottom:18px; }
     #shEnd .logo { font-size:66px; font-weight:800; letter-spacing:1px; text-shadow:0 4px 0 var(--shadow); animation: shpop .5s .1s cubic-bezier(.3,1.6,.5,1) both; }
     #shEnd .tag { font-size:17px; margin-top:10px; opacity:.85; }
-    #shEnd .cta { margin-top:26px; font-size:21px; font-weight:700; color:#2c2733; background:#ffd15c; padding:13px 24px;
+    #shEnd .cta { margin-top:26px; font-size:21px; font-weight:700; color:#2c2733; background:var(--Y); padding:13px 24px;
       border-radius:16px; border:3px solid var(--line); box-shadow:0 4px 0 var(--shadow); animation: shpop .5s .35s cubic-bezier(.3,1.6,.5,1) both; }
     #shEnd .srch { margin-top:14px; font-size:16px; opacity:.8; }`;
   document.head.appendChild(css);
@@ -265,7 +265,7 @@ async function main() {
   const NAMES = { R: "Red", Y: "Yellow", B: "Blue", O: "Orange", G: "Green", P: "Purple", N: "Brown" };
   const C = (x) => (x && NAMES[x] ? `<span class="c" style="color:${HEX[x]}">${NAMES[x]}</span>` : "");
   const MIX = { O: "RY", G: "YB", P: "RB" };
-  const RULES = "Mix colors · light every ✦ square · fill the board";
+  const RULES = "Mix colors · light every star · fill the board";
   const snap = () => ev(() => { const s = window.__flow.state(); return { j: s.junctions.map((j) => j.sec), t: s.tgts.map((t) => (t.done ? t.col : "")) }; });
   const say = async (big, small, hold, cls) => { await ev(([b, s, c]) => window.__shorts.hook(b, s, c), [big, small, cls || ""]); if (hold) await frame(secs(hold)); };
   const count = (a) => a.reduce((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
@@ -287,7 +287,7 @@ async function main() {
       await say(MIX[X] ? `${C(MIX[X][0])} + ${C(MIX[X][1])} = ${C(X)}` : `All three colors make ${C("N")}`, "Lines mix where they meet", 2.1);
       stills.add(frames - secs(1));
     }
-    for (const X of lit) await say(`${C(X)} square lit`, "Each ✦ square needs its own color", 1.5);
+    for (const X of lit) await say(`${C(X)} star lit`, "Each star needs its own color", 1.5);
     if (!blends.length && !lit.length) await frame(secs(0.4));
     return now;
   }
@@ -342,7 +342,7 @@ async function main() {
     const t = teaserCut(L, sol, orderStrokes(sol));
     await playNarrated(L, sol, speed, { gates: explainGates, upto: t.count, cutLast: t.cutLast });
     await ev(() => window.__shorts.finger(null));
-    if (t.cutLast) await say("Almost... one square is still dark", "Can you finish it?", 2.6, "cd");
+    if (t.cutLast) await say("Almost... one star is still dark", "Can you finish it?", 2.6, "cd");
     else await say("Your turn", "Can you finish it?", 2.4, "cd");
     stills.add(frames - secs(1));
     await endCard("Finish today's puzzle");
@@ -350,7 +350,7 @@ async function main() {
     await playNarrated(L, sol, speed, { gates: explainGates, mistake });
     if (!(await solved())) throw new Error("level not solved: " + JSON.stringify(L0));
     await ev(() => window.__shorts.finger(null));
-    await say("Solved!", "Every square lit, every cell filled", 2.4);
+    await say("Solved!", "Every star lit, every cell filled", 2.4);
     stills.add(frames - secs(1.2));
     await endCard("");
   }

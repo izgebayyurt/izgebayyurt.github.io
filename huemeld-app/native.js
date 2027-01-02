@@ -194,6 +194,12 @@ var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
         })
         .catch(function () { cb(false); });
     },
+    /* the clock, battery and navigation icons follow the GAME's theme, not the phone's
+       (SystemBars ships inside Capacitor 8; "DARK" = light icons for a dark screen) */
+    theme: function (t) {
+      var bars = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SystemBars;
+      try { if (bars && bars.setStyle) Promise.resolve(bars.setStyle({ style: t === "dark" ? "DARK" : "LIGHT" })).catch(function () {}); } catch (e) {}
+    },
     haptic: function (kind) {
       if (!Haptics) return;
       try {
@@ -302,6 +308,7 @@ var ANDROID_PACKAGE = "com.griezwahlm.huemeld";
       localStorage.setItem(k, b ? JSON.stringify(addMissing(a, b)) : o[k]); n++;
     });
     if (!n) return false;
+    if (o.hm_flow2_theme == null) localStorage.removeItem("hm_flow2_theme");     // a save from before the light default: the game keeps an old player's dark look
     if (o.hm_flow2_streak == null) localStorage.removeItem("hm_flow2_streak");   // a save from before streaks: the game rebuilds it from the days solved
     localStorage.removeItem(WAIT_KEY);
     sessionStorage.setItem("hm_restored", "1"); location.reload();

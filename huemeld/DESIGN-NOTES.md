@@ -53,6 +53,22 @@ The first version let you make moves that could never win and didn't say so. Fiv
 
 ---
 
+### The look (added in 1.3)
+
+Everything on screen is made from the pieces on the board, so nothing looks borrowed:
+
+- **Paints** are the seven in `HEX` (also `--R --Y --B --O --G --P` in the CSS). Buttons use them
+  (`.mk.cO`, `.cG`...). No pastels, no gradients except where two colors mix.
+- **Labels on paint** are white with an ink edge (`--edge`), like the color-blind letters.
+- **The goal is a five-pointed star** (`STAR_D`). Don't go back to a four-pointed sparkle: people
+  read it as an AI button.
+- **Icons** (`ICONS`) are drawn here, not taken from a set: solid shapes, lines 3-4 units thick on a
+  24 grid, round ends, dots. Pack badges (`PACKICONS`) are the real pieces with their ink outline.
+- **The menu** is one line round the color wheel: each button is the mix of the two colors that
+  run into it, and with Pro on offer the red line ends in the red star.
+- **Solved = painted**: levels and days fill with color, and the ring of a lit star marks where you are.
+- **Paper** is the default for new players, warm charcoal is the dark theme. No purple-black, no glow.
+
 ## 2. The engine: one source of truth beats scattered mutation
 
 The mixing model is the heart of the game and was the hardest thing to get

@@ -8,7 +8,7 @@ on your computer, and nothing needs Claude once it's set up.
 Every format plays **slowly** on easy-to-medium boards, with captions that explain each move
 as it happens, so someone who has never seen the game can follow along:
 - **Captions** are read from the game's live state, for example "Drag a line out of a circle",
-  "Bring Yellow into the Blue line", "Yellow + Blue = Green" and "Green square lit".
+  "Bring Yellow into the Blue line", "Yellow + Blue = Green" and "Green star lit".
   Color names are written in their own color.
 - **On-screen text** uses US spelling and no emoji.
 - **Line order:** each mix is finished before the next line starts (a line, then the line that mixes
@@ -19,7 +19,7 @@ as it happens, so someone who has never seen the game can follow along:
 | **howto** | "How to play": an easy 5×5 board, every rule explained (gates too, when the board has one). |
 | **mechanic** | One pack twist (ice, portals, prisms, bridges, arrows, numbers, brown) on an early pack level, with the game's own tile as the hook's icon. **Arrows and ice** first show the wrong move: the line turns on the tile, "No, that doesn't work: Yellow must exit the way the arrow points", it backs up, then the right solve. |
 | **solve** | "Can you solve this?" A medium campaign level, a 3-2-1 pause to try it, then the narrated solve. |
-| **daily** | Today's Daily Puzzle: shows a real mix (through a gate when there is one), then stops before the end, either part-way or with one square left dark ("Almost..."). It always ends on "finish it in the app". |
+| **daily** | Today's Daily Puzzle: shows a real mix (through a gate when there is one), then stops before the end, either part-way or with one star left dark ("Almost..."). It always ends on "finish it in the app". |
 
 - Every video is 1080×1920, 30 fps, about 15–35 s long.
 - It has the game's own sound effects and no music, so there are no copyright claims.

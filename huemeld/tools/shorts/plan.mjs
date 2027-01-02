@@ -29,13 +29,13 @@ const MECHS = [
   [6, "tally", "Every number must be exact", "Count its color in the 3×3 around it"],
 ];
 
-// on-screen text: US spelling, no emoji (the game's own ✦ is fine)
+// on-screen text: US spelling, no emoji
 const HOOKS = {
   howto: ["How to play Huemeld", "Learn it in 20 seconds", "Colors mix when lines meet", "A calm little color puzzle"],
   solve: ["Can you solve this?", "Try it before the answer", "Looks easy... is it?",
           "Only puzzle brains get this", "Rate this puzzle from 1 to 10", "Pause and try it first"],
 };
-const RULES = "Mix colors · light every ✦ square · fill the board";
+const RULES = "Mix colors · light every star · fill the board";
 
 const TITLES = {
   howto: ["How to play this color puzzle", "Red + Blue = ? A color-mixing puzzle", "Learn this puzzle in 20 seconds",
@@ -108,8 +108,8 @@ export function planFor(dateStr, data, force = {}) {
   const extra = [0, 1, 2, 3].map((j) => pick(TAG_POOL, day * 5 + j * 3));
   const tags = [...ALWAYS_TAGS, ...new Set(extra)];
   const lines = {
-    howto: "How to play Huemeld: drag a line out of a circle. Lines mix where they meet (red + blue = purple). Light every ✦ square with its color and fill the board.",
-    solve: "Drag lines out of the circles, mix colors to light every ✦ square, and fill the board.",
+    howto: "How to play Huemeld: drag a line out of a circle. Lines mix where they meet (red + blue = purple). Light every star with its color and fill the board.",
+    solve: "Drag lines out of the circles, mix colors to light every star, and fill the board.",
     mechanic: `A color-mixing puzzle with a twist: ${mech}.`,
     daily: `The Huemeld daily puzzle for ${date}. A new one every day. Can you finish it?`,
   };
